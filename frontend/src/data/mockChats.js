@@ -27,10 +27,3 @@ export const mockChats = samples.map((chat, index) => ({
   unreadCount: chat[6],
   memberCount: chat[7],
 }))
-
-export function formatChatTime(value) {
-  const date = new Date(value)
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
-  if (day !== '2026-10-15') return '14 окт.'
-  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }).format(date)
-}

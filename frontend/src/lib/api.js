@@ -6,11 +6,13 @@ export async function getChats(signal) {
   })
   if (!response.ok) throw new Error('Не удалось получить диалоги. Проверьте, запущены ли сервер и база данных.')
   const result = await response.json()
-  if (!Array.isArray(result.data) || result.data.some(chat =>
-    typeof chat.id !== 'string' || typeof chat.title !== 'string' ||
+  if (!result || !Array.isArray(result.data) || result.data.some(chat =>
+    !chat || typeof chat.id !== 'string' || typeof chat.title !== 'string' ||
     !['direct', 'group'].includes(chat.kind) || typeof chat.avatarKey !== 'string' ||
     typeof chat.lastMessage !== 'string' || typeof chat.lastAuthor !== 'string' ||
-    !Number.isFinite(chat.unreadCount) || !Number.isFinite(chat.memberCount) ||
+    !Number.isInteger(chat.unreadCount) || chat.unreadCount < 0 ||
+    !Number.isInteger(chat.memberCount) || chat.memberCount < 0 ||
+    typeof chat.updatedAt !== 'string' ||
     Number.isNaN(Date.parse(chat.updatedAt))
   )) throw new Error('Сервер вернул данные в неожиданном формате.')
   return result.data

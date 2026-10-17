@@ -1,8 +1,8 @@
-export function Brand({ compact = false, className = '' }) {
+export function Brand() {
   return (
-    <span className={`brand ${className}`} aria-label="LOCO">
+    <span className="brand" aria-label="LOCO">
       <img src="/assets/mark.svg" width="44" height="44" alt="" />
-      {!compact && <span className="wordmark">LOCO</span>}
+      <span className="wordmark">LOCO</span>
     </span>
   )
 }

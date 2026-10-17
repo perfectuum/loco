@@ -50,6 +50,7 @@ try {
 
     $envPath = Join-Path $projectRoot '.env'
     if (-not (Test-Path -LiteralPath $envPath)) {
+        if (Test-Path -LiteralPath (Join-Path $dataPath 'PG_VERSION')) { throw 'The existing database requires its original .env file. Restore .env before starting.' }
         $bytes = New-Object byte[] 24
         $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
         $rng.GetBytes($bytes)
@@ -62,6 +63,9 @@ try {
     foreach ($line in Get-Content -LiteralPath $envPath) {
         $pair = $line -split '=', 2
         if ($pair.Length -eq 2) { $configuration[$pair[0].Trim()] = $pair[1].Trim() }
+    }
+    if ($configuration['HTTP_ADDR'] -ne '127.0.0.1:8080' -or $configuration['FRONTEND_DIR'] -ne 'frontend/dist') {
+        throw 'START.cmd requires HTTP_ADDR=127.0.0.1:8080 and FRONTEND_DIR=frontend/dist. For custom settings, run the backend manually.'
     }
     $databaseUri = [Uri]$configuration['DATABASE_URL']
     if ($databaseUri.Host -ne '127.0.0.1' -or $databaseUri.Port -ne 55432 -or $databaseUri.AbsolutePath -ne '/loco' -or $databaseUri.UserInfo -notlike 'loco:*') {

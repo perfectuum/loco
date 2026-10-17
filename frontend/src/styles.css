@@ -119,7 +119,7 @@ input:focus { outline: none; }
 .preview-banner span:first-child { color: #c2c7d6; }
 .preview-banner span:first-child svg { color: #ff774e; }
 .preview-banner span:last-child { font-size: 8px; }
-.conversation-body { @apply flex flex-col items-center justify-center; min-height: 0; position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 38px 26px 28px; }
+.conversation-body { @apply flex flex-col items-center; justify-content: safe center; min-height: 0; position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 38px 26px 28px; }
 .ambient-mark { position: absolute; width: 520px; max-width: 90%; right: -25%; top: 8%; opacity: .025; pointer-events: none; }
 .ambient-mark img { width: 100%; }
 .conversation-intro { text-align: center; position: relative; }

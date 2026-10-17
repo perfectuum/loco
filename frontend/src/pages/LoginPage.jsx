@@ -39,11 +39,7 @@ export function LoginPage() {
         <div className="form-field"><label htmlFor="password">Пароль</label><div className={`form-input ${errors.password ? 'input-error' : ''}`}><LockKeyhole size={19} /><input id="password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password" placeholder="Не менее 6 символов" value={values.password} maxLength={128} onChange={e => update('password', e.target.value)} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : undefined} /><button type="button" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}>{visible ? <EyeOff size={19} /> : <Eye size={19} />}</button></div>{errors.password && <span id="password-error" className="field-error" role="alert">{errors.password}</span>}</div>
         <button className="primary-button" type="submit">Проверить форму<ArrowRight size={18} /></button>
         {checked && <div className="form-success" role="status"><CheckCircle2 size={20} /><span>Поля заполнены корректно. Серверная авторизация ещё не подключена.</span></div>}
-      </form><div className="login-divider"><span />ИЛИ<span /></div><Link to="/messages" className="secondary-button demo-entry">Открыть прототип без входа<ArrowUpRightIcon /></Link><p className="login-disclaimer"><LockKeyhole size={12} />Учебная форма. Данные не отправляются и не сохраняются.</p></div><span className="login-bottom">Производственная практика ПП.01.01 · Этап на 15.10.2026</span></section>
+      </form><div className="login-divider"><span />ИЛИ<span /></div><Link to="/messages" className="secondary-button demo-entry">Открыть прототип без входа<ArrowRight size={17} className="-rotate-45" /></Link><p className="login-disclaimer"><LockKeyhole size={12} />Учебная форма. Данные не отправляются и не сохраняются.</p></div><span className="login-bottom">Производственная практика ПП.01.01 · Этап на 15.10.2026</span></section>
     </main>
   )
-}
-
-function ArrowUpRightIcon() {
-  return <ArrowRight size={17} className="-rotate-45" />
 }

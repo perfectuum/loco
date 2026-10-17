@@ -1,3 +1,5 @@
 @echo off
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start.ps1" %*
-if errorlevel 1 pause
+set "result=%errorlevel%"
+if not "%result%"=="0" if /I not "%~1"=="-NoBrowser" pause
+exit /b %result%
