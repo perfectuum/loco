@@ -1,7 +1,7 @@
 import { ArrowLeft, LockKeyhole, MessageCircle, Paperclip, Send, Smile, Users, Hash, ArrowUpRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from './Avatar'
-import { formatChatTime } from '../data/mockChats'
+import { formatChatTime } from '../lib/formatChatTime'
 
 export function ChatPreview({ chat, mobileDetail, loading, error }) {
   const navigate = useNavigate()
@@ -13,7 +13,7 @@ export function ChatPreview({ chat, mobileDetail, loading, error }) {
       <div className="conversation-body">
         <div className="ambient-mark" aria-hidden="true"><img src="/assets/mark.svg" alt="" /></div>
         <div className="conversation-intro"><div className="intro-symbol"><MessageCircle size={30} strokeWidth={1.25} /><span className="spark spark-one" /><span className="spark spark-two" /></div><span className="eyebrow">НОВОЕ ПРОСТРАНСТВО ДЛЯ ОБЩЕНИЯ</span><h2>Здесь начнётся<br /><span>ваш разговор.</span></h2><p>Диалог выбран. История и отправка сообщений<br className="desktop-break" /> появятся на следующем этапе разработки.</p></div>
-        <div className="last-message-card"><div className="last-message-label"><span>ПОСЛЕДНЕЕ СООБЩЕНИЕ</span><span>ПРИМЕР</span></div><div className="last-message-content"><Avatar avatarKey={chat.kind === 'direct' ? chat.avatarKey : 'alexey'} size="tiny" /><div><strong>{chat.lastAuthor || chat.title}</strong><p>{chat.lastMessage || 'В этом диалоге пока нет сообщений.'}</p></div><time dateTime={chat.updatedAt}>{formatChatTime(chat.updatedAt)}</time></div></div>
+        <div className="last-message-card"><div className="last-message-label"><span>ПОСЛЕДНЕЕ СООБЩЕНИЕ</span><span>ПРИМЕР</span></div><div className="last-message-content"><Avatar avatarKey={'author'} size="tiny" /><div><strong>{chat.lastAuthor || chat.title}</strong><p>{chat.lastMessage || 'В этом диалоге пока нет сообщений.'}</p></div><time dateTime={chat.updatedAt}>{formatChatTime(chat.updatedAt)}</time></div></div>
         <span className="preview-footnote"><LockKeyhole size={12} />Демонстрационные данные. Сообщения не отправляются.</span>
       </div>
       <div className="composer"><Paperclip size={21} /><span>Отправка сообщений — следующий этап</span><Smile size={20} /><button disabled aria-label="Отправка пока недоступна"><Send size={18} /></button></div>

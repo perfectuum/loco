@@ -2,7 +2,7 @@ import { Search, X, SlidersHorizontal, LogIn, UserRound, RefreshCw, CircleAlert,
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from './Avatar'
-import { formatChatTime } from '../data/mockChats'
+import { formatChatTime } from '../lib/formatChatTime'
 
 export function ChatList({ chats, selectedId, loading, error, retry, source, setSource }) {
   const [search, setSearch] = useState('')

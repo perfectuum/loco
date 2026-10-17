@@ -5,12 +5,12 @@ import { Avatar } from './Avatar'
 import { demoUser } from '../data/mockChats'
 
 export const navigation = [
-  { path: '/home', label: 'Главная', icon: House, category: 'Лента' },
-  { path: '/messages', label: 'Сообщения', icon: MessageCircle, category: 'Общение' },
-  { path: '/music', label: 'Музыка', icon: Music2, category: 'Звук' },
-  { path: '/video', label: 'Видео', icon: Clapperboard, category: 'Смотри' },
-  { path: '/images', label: 'Изображения', icon: Image, category: 'Вдохновение' },
-  { path: '/news', label: 'Новости', icon: Newspaper, category: 'Будь в курсе' },
+  { path: '/home', label: 'Главная', icon: House },
+  { path: '/messages', label: 'Сообщения', icon: MessageCircle },
+  { path: '/music', label: 'Музыка', icon: Music2 },
+  { path: '/video', label: 'Видео', icon: Clapperboard },
+  { path: '/images', label: 'Изображения', icon: Image },
+  { path: '/news', label: 'Новости', icon: Newspaper },
 ]
 
 export function Sidebar({ selectedId }) {
