@@ -1,4 +1,4 @@
-import { Search, X, SlidersHorizontal, LogIn, RefreshCw, CircleAlert, Database, ChevronDown } from 'lucide-react'
+import { Search, X, SlidersHorizontal, LogIn, UserRound, RefreshCw, CircleAlert, Database, ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from './Avatar'
@@ -13,7 +13,7 @@ export function ChatList({ chats, selectedId, loading, error, retry, source, set
 
   return (
     <section className="chat-list-panel" aria-label="Список диалогов">
-      <div className="chat-list-heading"><div><span className="eyebrow">ОСТАВАЙСЯ НА СВЯЗИ</span><h1>Сообщения<span className="accent-point">.</span></h1></div><Link to="/login" className="heading-icon" aria-label="Открыть форму входа" title="Форма входа"><LogIn size={21} strokeWidth={1.5} /></Link></div>
+      <div className="chat-list-heading"><div><span className="eyebrow">ОСТАВАЙСЯ НА СВЯЗИ</span><h1>Сообщения<span className="accent-point">.</span></h1></div><div className="heading-actions"><Link to="/profile" className="heading-icon profile-shortcut" aria-label="Открыть профиль" title="Профиль"><UserRound size={18} strokeWidth={1.5} /></Link><Link to="/login" className="heading-icon" aria-label="Открыть форму входа" title="Форма входа"><LogIn size={21} strokeWidth={1.5} /></Link></div></div>
       <label className="search-field"><Search size={19} /><input aria-label="Поиск диалога" placeholder="Найти диалог" value={search} onChange={e => setSearch(e.target.value)} maxLength={100} />{search ? <button onClick={() => setSearch('')} aria-label="Очистить поиск"><X size={16} /></button> : <SlidersHorizontal size={17} />}</label>
       <div className="chat-tabs" role="tablist" aria-label="Тип диалогов">
         {[['all', 'Все'], ['direct', 'Личные'], ['group', 'Группы']].map(([key, title]) => <button key={key} role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}>{title}{key === 'all' && <span>{chats.length}</span>}</button>)}

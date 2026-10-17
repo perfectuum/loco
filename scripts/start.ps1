@@ -1,0 +1,122 @@
+param([switch]$NoBrowser)
+
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $projectRoot
+$runtimePath = Join-Path $projectRoot '.runtime'
+. (Join-Path $PSScriptRoot 'paths.ps1')
+$pgRuntimePath = Join-Path (Get-PostgresRoot $projectRoot) '.runtime'
+$pgBin = Join-Path $pgRuntimePath 'postgresql\bin'
+$dataPath = Join-Path $pgRuntimePath 'data'
+$serverPath = Join-Path $runtimePath 'loco.exe'
+$pidPath = Join-Path $runtimePath 'server.pid'
+$pgControl = Join-Path $pgBin 'pg_ctl.exe'
+$baseUrl = 'http://127.0.0.1:8080'
+
+function Test-LocalPort([int]$Port) {
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $task = $client.ConnectAsync('127.0.0.1', $Port)
+        return $task.Wait(500) -and $client.Connected
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+
+try {
+    if (-not (Test-Path -LiteralPath $serverPath)) { throw 'Server build not found: .runtime/loco.exe' }
+    if (-not (Test-Path -LiteralPath $pgControl)) { throw 'PostgreSQL runtime not found.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $projectRoot 'frontend\dist\index.html'))) { throw 'Frontend build not found. Run npm run build in frontend.' }
+
+    if (Test-Path -LiteralPath $pidPath) {
+        $serverProcessId = [int](Get-Content -LiteralPath $pidPath)
+        $existing = Get-Process -Id $serverProcessId -ErrorAction SilentlyContinue
+        if ($existing -and $existing.Path -eq $serverPath) {
+            try {
+                $health = Invoke-RestMethod "$baseUrl/api/health" -TimeoutSec 5
+                if ($health.status -eq 'ok') {
+                    Write-Host "LOCO is already running: $baseUrl"
+                    if (-not $NoBrowser) { Start-Process $baseUrl }
+                    exit 0
+                }
+            } catch { }
+            Stop-Process -Id $serverProcessId
+            Remove-Item -LiteralPath $pidPath
+        }
+    }
+    if (Test-LocalPort 8080) { throw 'Port 8080 is occupied. Stop the application using this port.' }
+
+    $envPath = Join-Path $projectRoot '.env'
+    if (-not (Test-Path -LiteralPath $envPath)) {
+        $bytes = New-Object byte[] 24
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($bytes)
+        $rng.Dispose()
+        $password = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+        $configText = "DATABASE_URL=postgres://loco:$password@127.0.0.1:55432/loco?sslmode=disable`nHTTP_ADDR=127.0.0.1:8080`nFRONTEND_DIR=frontend/dist`n"
+        [System.IO.File]::WriteAllText($envPath, $configText, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    $configuration = @{}
+    foreach ($line in Get-Content -LiteralPath $envPath) {
+        $pair = $line -split '=', 2
+        if ($pair.Length -eq 2) { $configuration[$pair[0].Trim()] = $pair[1].Trim() }
+    }
+    $databaseUri = [Uri]$configuration['DATABASE_URL']
+    if ($databaseUri.Host -ne '127.0.0.1' -or $databaseUri.Port -ne 55432 -or $databaseUri.AbsolutePath -ne '/loco' -or $databaseUri.UserInfo -notlike 'loco:*') {
+        throw 'START.cmd requires the local loco database at 127.0.0.1:55432. For another database, run the backend manually.'
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $dataPath 'PG_VERSION'))) {
+        if (Test-LocalPort 55432) { throw 'Port 55432 is occupied by another database.' }
+        $password = [Uri]::UnescapeDataString(($databaseUri.UserInfo -split ':', 2)[1])
+        $passwordFile = Join-Path $pgRuntimePath 'init-password.tmp'
+        [System.IO.File]::WriteAllText($passwordFile, $password, (New-Object System.Text.UTF8Encoding($false)))
+        try {
+            & (Join-Path $pgBin 'initdb.exe') -D $dataPath -U loco --encoding=UTF8 --locale=C -A scram-sha-256 --pwfile=$passwordFile *> (Join-Path $runtimePath 'initdb.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Database initialization failed. See .runtime/initdb.log.' }
+        } finally {
+            if (Test-Path -LiteralPath $passwordFile) { Remove-Item -LiteralPath $passwordFile }
+        }
+    }
+    & $pgControl status -D $dataPath *> $null
+    if ($LASTEXITCODE -ne 0) {
+        if (Test-LocalPort 55432) { throw 'Port 55432 is occupied by another database.' }
+        $arguments = @('start', '-D', ('"' + $dataPath + '"'), '-l', ('"' + (Join-Path $pgRuntimePath 'postgresql.log') + '"'), '-o', '"-h 127.0.0.1 -p 55432"', '-w', '-t', '20')
+        $pgStarter = Start-Process -FilePath $pgControl -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtimePath 'pg-start.log') -RedirectStandardError (Join-Path $runtimePath 'pg-start-error.log')
+        if (-not $pgStarter.WaitForExit(25000)) { throw 'PostgreSQL start timed out.' }
+        & $pgControl status -D $dataPath *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL start failed. See .runtime/postgresql.log.' }
+    }
+    $env:PGPASSWORD = [Uri]::UnescapeDataString(($databaseUri.UserInfo -split ':', 2)[1])
+    try {
+        $databaseExists = & (Join-Path $pgBin 'psql.exe') -h 127.0.0.1 -p 55432 -U loco -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='loco'"
+        if ($LASTEXITCODE -ne 0) { throw 'Database connection failed.' }
+        if ($databaseExists -ne '1') {
+            & (Join-Path $pgBin 'createdb.exe') -h 127.0.0.1 -p 55432 -U loco loco
+            if ($LASTEXITCODE -ne 0) { throw 'Database creation failed.' }
+        }
+    } finally {
+        Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+    }
+    foreach ($key in $configuration.Keys) { [Environment]::SetEnvironmentVariable($key, $configuration[$key], 'Process') }
+    & $serverPath migrate
+    if ($LASTEXITCODE -ne 0) { throw 'Migration failed.' }
+    $process = Start-Process -FilePath $serverPath -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtimePath 'server.log') -RedirectStandardError (Join-Path $runtimePath 'server-error.log')
+    Set-Content -LiteralPath $pidPath -Value $process.Id -Encoding ascii
+    $ready = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        Start-Sleep -Milliseconds 250
+        try {
+            $health = Invoke-RestMethod "$baseUrl/api/health" -TimeoutSec 2
+            if ($health.status -eq 'ok') { $ready = $true; break }
+        } catch { }
+    }
+    if (-not $ready) { throw 'Server did not become ready. See .runtime/server-error.log.' }
+    Write-Host "LOCO is running: $baseUrl"
+    Write-Host 'Stop: STOP.cmd'
+    if (-not $NoBrowser) { Start-Process $baseUrl }
+} catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    exit 1
+}
