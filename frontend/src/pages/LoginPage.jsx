@@ -19,9 +19,8 @@ import { useAuth } from '../context/AuthContext'
 import { validateLogin, validateRegister } from '../lib/validation'
 
 const DEMO_ACCOUNTS = [
-  { label: 'Demyan', login: 'demyan_lox', role: 'Админ · Дизайн и Go' },
-  { label: 'Алексей', login: 'alexey', role: 'Фронтенд · Игры' },
-  { label: 'Саша', login: 'sasha', role: 'Музыка · Аниме' },
+  { label: 'Илья Сушков', login: 'ilya_sushkov', role: 'Frontend · React и UI' },
+  { label: 'Даниил Коротаев', login: 'daniil_korotaev', role: 'Backend · Go и PostgreSQL' },
 ]
 
 export function LoginPage() {
@@ -169,7 +168,7 @@ export function LoginPage() {
                     id="login"
                     name="username"
                     autoComplete="username"
-                    placeholder="demyan_lox или demyan@example.test"
+                    placeholder="ilya_sushkov или sushkov@example.test"
                     value={loginValues.login}
                     onChange={e => updateLogin('login', e.target.value)}
                   />
@@ -276,7 +275,7 @@ export function LoginPage() {
             </form>
           )}
 
-          <div className="login-divider"><span />БЫСТРЫЙ ДЕМО-ВХОД<span /></div>
+          <div className="login-divider"><span />БЫСТРЫЙ ВХОД<span /></div>
 
           <div className="demo-accounts-grid">
             {DEMO_ACCOUNTS.map(acc => (
@@ -295,7 +294,7 @@ export function LoginPage() {
               </button>
             ))}
           </div>
-          <p className="login-disclaimer"><LockKeyhole size={12} />Пароль тестовых аккаунтов: <code>loco2026</code> · JWT Access + Refresh + bcrypt</p>
+          <p className="login-disclaimer"><LockKeyhole size={12} />Пароль профилей команды: <code>loco2026</code> · JWT Access + Refresh + bcrypt</p>
         </div>
       </section>
     </main>
