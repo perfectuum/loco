@@ -1,7 +1,7 @@
 import { Gamepad2, Headphones, MessagesSquare, Palette, Sparkles, UserRound } from 'lucide-react'
 
 const icons = { anime: Sparkles, games: Gamepad2, music: Headphones, talk: MessagesSquare, design: Palette }
-const letters = { demyan: 'D', alexey: 'А', sasha: 'С' }
+const letters = { ilya: 'ИС', daniil: 'ДК' }
 
 export function Avatar({ avatarKey = 'person', avatarUrl = '', name = '', size = '', online = false, className = '' }) {
   const Icon = icons[avatarKey] || UserRound

@@ -6,9 +6,9 @@ if ($health.status -ne 'ok' -or $health.database -ne 'connected') { throw 'Healt
 Write-Host 'PASS health and PostgreSQL connection'
 
 # Login with seeded demo user
-$loginBody = @{ login = 'demyan_lox'; password = 'loco2026' } | ConvertTo-Json
+$loginBody = @{ login = 'ilya_sushkov'; password = 'loco2026' } | ConvertTo-Json
 $session = Invoke-RestMethod "$baseUrl/api/auth/login" -Method POST -ContentType 'application/json' -Body $loginBody -TimeoutSec 5
-if (-not $session.accessToken -or $session.user.username -ne 'demyan_lox') { throw 'Login failed.' }
+if (-not $session.accessToken -or $session.user.username -ne 'ilya_sushkov') { throw 'Login failed.' }
 $headers = @{ Authorization = "Bearer $($session.accessToken)" }
 Write-Host 'PASS JWT login and session issuance'
 
