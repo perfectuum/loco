@@ -127,23 +127,23 @@ export function LoginPage() {
         <div className="login-orbit orbit-two" />
         <img className="login-big-mark" src="/assets/mark.svg" alt="" />
         <div className="login-art-copy">
-          <span className="eyebrow">ЕДИНАЯ ЭКОСИСТЕМА MULTIAPP</span>
-          <h1>Ближе<br />к своим<span>.</span></h1>
-          <p>Социальная лента, мессенджер, музыка, видео, доски вдохновения и новости в одном аккаунте.</p>
+          <span className="eyebrow">ПЛАТФОРМА LOCO</span>
+          <h1>Общайся.<br />Создавай<span>.</span></h1>
+          <p>Лента постов, чаты, музыка, видео, подборки картинок и новости под одним аккаунтом.</p>
         </div>
-        <span className="login-art-bottom">LOCO / MULTIAPP<span>JWT · WEBSOCKET · POSTGRESQL</span></span>
+        <span className="login-art-bottom">LOCO MULTIAPP<span>JWT · WEBSOCKET · POSTGRESQL</span></span>
       </section>
 
       <section className="login-form-side">
         <Link to="/home" className="back-link"><ArrowLeft size={17} />Открыть ленту без входа</Link>
 
         <div className="login-form-wrap">
-          <span className="login-label"><Sparkles size={14} />ЕДИНЫЙ АККАУНТ LOCO</span>
-          <h2>{mode === 'login' ? 'С возвращением' : 'Создать аккаунт'}</h2>
+          <span className="login-label"><Sparkles size={14} />АККАУНТ LOCO</span>
+          <h2>{mode === 'login' ? 'Вход' : 'Регистрация'}</h2>
           <p className="login-subtitle">
             {mode === 'login'
-              ? 'Войдите, чтобы переписываться, публиковать и сохранять коллекции.'
-              : 'Заполните все обязательные поля для создания профиля.'}
+              ? 'Войдите, чтобы писать в чаты, публиковать посты и сохранять подборки.'
+              : 'Заполните все поля ниже, чтобы создать профиль.'}
           </p>
 
           <div className="auth-switcher" role="tablist" aria-label="Режим авторизации">

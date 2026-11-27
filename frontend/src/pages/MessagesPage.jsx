@@ -52,17 +52,18 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   const fileInputRef = useRef(null)
   const composerInputRef = useRef(null)
   const lastTypingSentRef = useRef(0)
+  const msgCacheRef = useRef(new Map())
 
   const activeChatId = chatId || selectedId || chats[0]?.id || ''
   const activeChat = useMemo(() => chats.find(c => c.id === activeChatId) || null, [chats, activeChatId])
 
-  const loadChats = useCallback(async () => {
+  const loadChats = useCallback(async ({ silent = false } = {}) => {
     if (!user) {
       setChats([])
       setLoadingChats(false)
       return
     }
-    setLoadingChats(true)
+    if (!silent) setLoadingChats(true)
     setChatsError('')
     try {
       const list = await chatsApi.list()
@@ -71,9 +72,9 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
         onUnreadTotal((list || []).reduce((sum, c) => sum + (c.unreadCount || 0), 0))
       }
     } catch (err) {
-      setChatsError(err.message || 'Не удалось загрузить диалоги.')
+      if (!silent) setChatsError(err.message || 'Не удалось загрузить диалоги.')
     } finally {
-      setLoadingChats(false)
+      if (!silent) setLoadingChats(false)
     }
   }, [user, onUnreadTotal])
 
@@ -93,16 +94,24 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
       return
     }
     let active = true
-    setLoadingMsgs(true)
+    const cached = msgCacheRef.current.get(activeChatId)
+    if (cached) {
+      setMessages(cached)
+      setLoadingMsgs(false)
+    } else {
+      setLoadingMsgs(true)
+    }
     chatsApi.messages(activeChatId)
       .then(list => {
         if (!active) return
-        setMessages(list || [])
+        const next = list || []
+        msgCacheRef.current.set(activeChatId, next)
+        setMessages(next)
         chatsApi.markRead(activeChatId).catch(() => {})
         setChats(prev => {
-          const next = prev.map(c => (c.id === activeChatId ? { ...c, unreadCount: 0 } : c))
-          if (onUnreadTotal) onUnreadTotal(next.reduce((s, c) => s + (c.unreadCount || 0), 0))
-          return next
+          const updated = prev.map(c => (c.id === activeChatId ? { ...c, unreadCount: 0 } : c))
+          if (onUnreadTotal) onUnreadTotal(updated.reduce((s, c) => s + (c.unreadCount || 0), 0))
+          return updated
         })
       })
       .catch(() => {})
@@ -118,6 +127,10 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
     return subscribe(event => {
       if (event.type === 'message:new' && event.data) {
         const msg = event.data
+        const cached = msgCacheRef.current.get(msg.chatId)
+        if (cached && !cached.some(m => m.id === msg.id)) {
+          msgCacheRef.current.set(msg.chatId, [...cached, msg])
+        }
         if (msg.chatId === activeChatId) {
           setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [...prev, msg]))
           if (msg.senderId !== user?.id) {
@@ -127,7 +140,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
         setChats(prev => {
           const found = prev.some(c => c.id === msg.chatId)
           if (!found) {
-            loadChats()
+            loadChats({ silent: true })
             return prev
           }
           const next = prev.map(c => {
@@ -144,14 +157,14 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
           if (onUnreadTotal) onUnreadTotal(next.reduce((s, c) => s + (c.unreadCount || 0), 0))
           return next
         })
-      } else if (event.type === 'message:edit' && event.data) {
+      } else if ((event.type === 'message:edit' || event.type === 'message:delete') && event.data) {
         const msg = event.data
+        const cached = msgCacheRef.current.get(msg.chatId)
+        if (cached) {
+          msgCacheRef.current.set(msg.chatId, cached.map(m => (m.id === msg.id ? msg : m)))
+        }
         setMessages(prev => prev.map(m => (m.id === msg.id ? msg : m)))
-        loadChats()
-      } else if (event.type === 'message:delete' && event.data) {
-        const msg = event.data
-        setMessages(prev => prev.map(m => (m.id === msg.id ? msg : m)))
-        loadChats()
+        loadChats({ silent: true })
       }
     })
   }, [subscribe, activeChatId, user?.id, loadChats, onUnreadTotal])

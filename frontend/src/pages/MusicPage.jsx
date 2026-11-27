@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Disc3,
   Heart,
@@ -34,6 +34,7 @@ export function MusicPage() {
 
   const [tab, setTab] = useState('catalog')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [tracks, setTracks] = useState([])
   const [playlists, setPlaylists] = useState([])
   const [selectedPlaylistId, setSelectedPlaylistId] = useState('')
@@ -46,30 +47,40 @@ export function MusicPage() {
   const [uploadModal, setUploadModal] = useState(false)
   const [trackForm, setTrackForm] = useState({ title: '', artist: '', coverUrl: '', audioUrl: '', durationSeconds: 180 })
   const [addMenuTrackId, setAddMenuTrackId] = useState('')
+  const hasLoadedRef = useRef(false)
+  const reqIdRef = useRef(0)
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedSearch(search), 180)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const loadData = useCallback(async ({ silent = false } = {}) => {
+    const reqId = ++reqIdRef.current
+    if (!silent) setLoading(true)
     try {
       const [list, pls] = await Promise.all([
         musicApi.tracks({
-          q: search,
+          q: debouncedSearch,
           liked: tab === 'liked',
           history: tab === 'history',
         }),
         user ? musicApi.playlists() : Promise.resolve([]),
       ])
+      if (reqId !== reqIdRef.current) return
+      hasLoadedRef.current = true
       setTracks(list || [])
       setPlaylists(pls || [])
-      if ((pls || []).length > 0 && !selectedPlaylistId) {
-        setSelectedPlaylistId(pls[0].id)
+      if ((pls || []).length > 0) {
+        setSelectedPlaylistId(prev => prev || pls[0].id)
       }
     } finally {
-      setLoading(false)
+      if (reqId === reqIdRef.current) setLoading(false)
     }
-  }, [search, tab, user, selectedPlaylistId])
+  }, [debouncedSearch, tab, user])
 
   useEffect(() => {
-    loadData()
+    loadData({ silent: hasLoadedRef.current })
   }, [loadData])
 
   function handlePlayTrack(track, queueSource) {

@@ -69,6 +69,8 @@ function CustomVideoPlayer({ src, poster, onMinimize }) {
         poster={poster}
         playsInline
         onClick={togglePlay}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
         onTimeUpdate={e => setCur(e.currentTarget.currentTime)}
         onLoadedMetadata={e => setDur(e.currentTarget.duration || 0)}
         onEnded={() => setPlaying(false)}
@@ -143,6 +145,7 @@ export function VideoPage() {
   const [videos, setVideos] = useState([])
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [historyMode, setHistoryMode] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -152,19 +155,30 @@ export function VideoPage() {
 
   const [detail, setDetail] = useState(null)
   const [commentBody, setCommentBody] = useState('')
-
-  const loadCatalog = useCallback(async () => {
-    setLoading(true)
-    try {
-      const list = await videosApi.list({ q: search, category, history: historyMode })
-      setVideos(list || [])
-    } finally {
-      setLoading(false)
-    }
-  }, [search, category, historyMode])
+  const hasLoadedCatalogRef = useRef(false)
+  const catalogReqRef = useRef(0)
+  const watchScrollRef = useRef(null)
 
   useEffect(() => {
-    if (!videoId) loadCatalog()
+    const t = window.setTimeout(() => setDebouncedSearch(search), 180)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const loadCatalog = useCallback(async ({ silent = false } = {}) => {
+    const reqId = ++catalogReqRef.current
+    if (!silent) setLoading(true)
+    try {
+      const list = await videosApi.list({ q: debouncedSearch, category, history: historyMode })
+      if (reqId !== catalogReqRef.current) return
+      hasLoadedCatalogRef.current = true
+      setVideos(list || [])
+    } finally {
+      if (reqId === catalogReqRef.current) setLoading(false)
+    }
+  }, [debouncedSearch, category, historyMode])
+
+  useEffect(() => {
+    if (!videoId) loadCatalog({ silent: hasLoadedCatalogRef.current })
   }, [videoId, loadCatalog])
 
   useEffect(() => {
@@ -172,6 +186,7 @@ export function VideoPage() {
       setDetail(null)
       return
     }
+    watchScrollRef.current?.scrollTo({ top: 0 })
     let active = true
     setLoading(true)
     videosApi.get(videoId)
@@ -278,12 +293,13 @@ export function VideoPage() {
     }
     const { video, recommended = [], comments = [] } = detail
     return (
-      <div className="page-scroll">
+      <div className="page-scroll" ref={watchScrollRef}>
         <div className="page-container">
           <Link to="/video" className="back-link mb-12"><ArrowLeft size={16} /> Назад к каталогу видео</Link>
           <div className="video-watch-layout">
             <div className="video-main-col">
               <CustomVideoPlayer
+                key={video.id}
                 src={video.videoUrl}
                 poster={video.thumbnailUrl}
                 onMinimize={curTime => {
