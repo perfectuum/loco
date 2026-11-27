@@ -1,12 +1,13 @@
 {
-  "name": "loco-practice-prototype",
-  "version": "0.1.0",
+  "name": "loco-multiapp",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test src/lib/*.test.js"
   },
   "dependencies": {
     "lucide-react": "1.59.0",
