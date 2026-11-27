@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X, Maximize2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { usePlayer } from '../context/PlayerContext'
+import { usePlayer, usePlayerTime } from '../context/PlayerContext'
 import { useAuth } from '../context/AuthContext'
 import { musicApi } from '../lib/api'
 import { formatDuration } from '../lib/validation'
@@ -10,8 +10,6 @@ export function GlobalPlayer() {
   const {
     currentTrack,
     isPlaying,
-    currentTime,
-    duration,
     volume,
     muted,
     togglePlay,
@@ -22,6 +20,7 @@ export function GlobalPlayer() {
     toggleMute,
     updateTrackInQueue,
   } = usePlayer()
+  const { currentTime, duration } = usePlayerTime()
   const { user } = useAuth()
   const navigate = useNavigate()
 
@@ -50,8 +49,8 @@ export function GlobalPlayer() {
         <div className="gp-track">
           <div className="gp-cover gp-cover-empty"><ListMusic size={18} /></div>
           <div className="gp-meta">
-            <strong>Глобальный плеер LOCO</strong>
-            <span>Выберите трек в разделе «Музыка» — он не прервётся при переходах</span>
+            <strong>Плеер LOCO</strong>
+            <span>Включите любой трек в разделе «Музыка», он продолжит играть при переходе</span>
           </div>
         </div>
         <Link to="/music" className="secondary-button gp-open-music">Открыть музыку</Link>

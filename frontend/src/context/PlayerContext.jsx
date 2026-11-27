@@ -1,9 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { musicApi } from '../lib/api'
 import { useAuth } from './AuthContext'
 
 const PlayerContext = createContext(null)
+const PlayerTimeContext = createContext({ currentTime: 0, duration: 0 })
 
+/** Persists audio playback and mini video player across route transitions without re-rendering unrelated views on time ticks. */
 export function PlayerProvider({ children }) {
   const { user } = useAuth()
   const audioRef = useRef(null)
@@ -142,46 +144,61 @@ export function PlayerProvider({ children }) {
     setQueue(prev => prev.map(item => (item.id === trackId ? { ...item, ...patch } : item)))
   }, [])
 
+  const openMiniVideo = useCallback((video, startTime = 0) => setMiniVideo({ video, startTime }), [])
+  const closeMiniVideo = useCallback(() => setMiniVideo(null), [])
+
+  const value = useMemo(() => ({
+    queue,
+    currentIndex,
+    currentTrack,
+    isPlaying,
+    volume,
+    muted,
+    playTrack,
+    togglePlay,
+    next,
+    prev,
+    seek,
+    setVolume,
+    toggleMute,
+    addToQueue,
+    removeFromQueue,
+    updateTrackInQueue,
+    miniVideo,
+    openMiniVideo,
+    closeMiniVideo,
+  }), [
+    queue, currentIndex, currentTrack, isPlaying, volume, muted,
+    playTrack, togglePlay, next, prev, seek, setVolume, toggleMute,
+    addToQueue, removeFromQueue, updateTrackInQueue, miniVideo, openMiniVideo, closeMiniVideo,
+  ])
+
+  const timeValue = useMemo(() => ({ currentTime, duration }), [currentTime, duration])
+
   return (
-    <PlayerContext.Provider value={{
-      queue,
-      currentIndex,
-      currentTrack,
-      isPlaying,
-      currentTime,
-      duration,
-      volume,
-      muted,
-      playTrack,
-      togglePlay,
-      next,
-      prev,
-      seek,
-      setVolume,
-      toggleMute,
-      addToQueue,
-      removeFromQueue,
-      updateTrackInQueue,
-      miniVideo,
-      openMiniVideo: (video, startTime = 0) => setMiniVideo({ video, startTime }),
-      closeMiniVideo: () => setMiniVideo(null),
-    }}>
-      <audio
-        ref={audioRef}
-        preload="metadata"
-        onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={e => {
-          if (Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0) {
-            setDuration(e.currentTarget.duration)
-          }
-        }}
-        onEnded={next}
-      />
-      {children}
+    <PlayerContext.Provider value={value}>
+      <PlayerTimeContext.Provider value={timeValue}>
+        <audio
+          ref={audioRef}
+          preload="metadata"
+          onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
+          onLoadedMetadata={e => {
+            if (Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0) {
+              setDuration(e.currentTarget.duration)
+            }
+          }}
+          onEnded={next}
+        />
+        {children}
+      </PlayerTimeContext.Provider>
     </PlayerContext.Provider>
   )
 }
 
 export function usePlayer() {
   return useContext(PlayerContext)
+}
+
+export function usePlayerTime() {
+  return useContext(PlayerTimeContext)
 }

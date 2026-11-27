@@ -85,7 +85,7 @@ try {
             & (Join-Path $pgBin 'initdb.exe') -D $dataPath -U loco --encoding=UTF8 --locale=C -A scram-sha-256 --pwfile=$passwordFile *> (Join-Path $runtimePath 'initdb.log')
             if ($LASTEXITCODE -ne 0) { throw 'Database initialization failed. See .runtime/initdb.log.' }
         } finally {
-            if (Test-Path -LiteralPath $passwordFile) { Remove-Item -LiteralPath $passwordFile }
+            if ([System.IO.File]::Exists($passwordFile)) { [System.IO.File]::Delete($passwordFile) }
         }
     }
     & $pgControl status -D $dataPath *> $null

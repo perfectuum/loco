@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Flame, ListMusic, Newspaper, Play, Trash2, Users } from 'lucide-react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useMatch } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayer } from '../context/PlayerContext'
 import { useWS } from '../context/WebSocketContext'
@@ -11,7 +11,8 @@ import { formatDuration, formatViews } from '../lib/validation'
 
 export function ContextPanel() {
   const { pathname } = useLocation()
-  const { chatId } = useParams()
+  const chatMatch = useMatch('/messages/:chatId')
+  const chatId = chatMatch?.params?.chatId || ''
   const { user } = useAuth()
   const { queue, currentIndex, isPlaying, playTrack, removeFromQueue } = usePlayer()
   const { onlineUsers } = useWS()
@@ -61,10 +62,10 @@ export function ContextPanel() {
     <aside className="context-panel" aria-label="Контекстная панель">
       <div className="brand-poster">
         <div className="poster-grid" />
-        <span className="poster-kicker">БОЛЬШЕ, ЧЕМ ОБЩЕНИЕ</span>
+        <span className="poster-kicker">LOCO</span>
         <Brand />
-        <h2>В одном<br /><span>ритме.</span></h2>
-        <div className="poster-footer">Твои люди. Твой LOCO.<ArrowUpRight size={18} /></div>
+        <h2>Будь<br /><span>в движении.</span></h2>
+        <div className="poster-footer">Общайся и создавай<ArrowUpRight size={18} /></div>
       </div>
 
       {pathname.startsWith('/music') && (
@@ -112,7 +113,7 @@ export function ContextPanel() {
 
       {pathname.startsWith('/news') && popularNews.length > 0 && (
         <section className="ctx-card">
-          <div className="ctx-head"><h3><Newspaper size={15} /> Популярные материалы</h3><span>ТОП</span></div>
+          <div className="ctx-head"><h3><Newspaper size={15} /> Популярное в новостях</h3><span>ТОП</span></div>
           <div className="ctx-list">
             {popularNews.map(item => (
               <Link key={item.id} to={`/news?open=${item.id}`} className="ctx-news-row">
@@ -126,7 +127,7 @@ export function ContextPanel() {
       )}
 
       <section className="ctx-card">
-        <div className="ctx-head"><h3><Flame size={15} /> Рекомендации людей</h3><span>LOCO</span></div>
+        <div className="ctx-head"><h3><Flame size={15} /> Кого почитать</h3><span>LOCO</span></div>
         <div className="ctx-list">
           {people.map(p => (
             <div key={p.id} className="ctx-person-row">
@@ -152,7 +153,7 @@ export function ContextPanel() {
       </section>
 
       {isPlaying && (
-        <div className="ctx-playing-note">Сейчас играет музыка · состояние сохраняется между разделами</div>
+        <div className="ctx-playing-note">Музыка играет в фоне · можно переключаться по разделам</div>
       )}
 
       <div className="context-bottom">ОБЩАЙСЯ. СОЗДАВАЙ.<br /><span>БУДЬ В ДВИЖЕНИИ.</span></div>

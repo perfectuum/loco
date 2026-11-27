@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Calendar, Eye, Newspaper, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { newsApi } from '../lib/api'
@@ -12,22 +12,33 @@ export function NewsPage() {
   const [params, setParams] = useSearchParams()
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [article, setArticle] = useState(null)
-
-  const loadNews = useCallback(async () => {
-    setLoading(true)
-    try {
-      const list = await newsApi.list({ category, q: search })
-      setItems(list || [])
-    } finally {
-      setLoading(false)
-    }
-  }, [category, search])
+  const hasLoadedRef = useRef(false)
+  const reqIdRef = useRef(0)
 
   useEffect(() => {
-    loadNews()
+    const t = window.setTimeout(() => setDebouncedSearch(search), 180)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const loadNews = useCallback(async ({ silent = false } = {}) => {
+    const reqId = ++reqIdRef.current
+    if (!silent) setLoading(true)
+    try {
+      const list = await newsApi.list({ category, q: debouncedSearch })
+      if (reqId !== reqIdRef.current) return
+      hasLoadedRef.current = true
+      setItems(list || [])
+    } finally {
+      if (reqId === reqIdRef.current) setLoading(false)
+    }
+  }, [category, debouncedSearch])
+
+  useEffect(() => {
+    loadNews({ silent: hasLoadedRef.current })
   }, [loadNews])
 
   const openId = params.get('open')
@@ -63,7 +74,7 @@ export function NewsPage() {
       <div className="page-container news-editorial">
         <div className="news-masthead">
           <div>
-            <span className="eyebrow">РЕДАКЦИОННЫЙ РАЗДЕЛ</span>
+            <span className="eyebrow">ЛЕНТА НОВОСТЕЙ</span>
             <h1>Новости LOCO<span className="accent-point">.</span></h1>
           </div>
           <label className="search-field inline-search">
@@ -83,7 +94,7 @@ export function NewsPage() {
         ) : items.length === 0 ? (
           <div className="card empty-card">
             <Newspaper size={32} />
-            <strong>Материалы не найдены</strong>
+            <strong>Новости не найдены</strong>
             <p>Выберите другую категорию или очистите поиск.</p>
           </div>
         ) : (
