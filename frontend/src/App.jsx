@@ -32,7 +32,6 @@ function Shell() {
     return <div className="app-boot" aria-busy="true">Загрузка LOCO...</div>
   }
 
-  const isMessages = pathname.startsWith('/messages')
   const isVideoWatch = /^\/video\/.+/.test(pathname)
 
   return (
@@ -65,8 +64,7 @@ function Shell() {
                 <Route path="*" element={<Navigate to="/home" replace />} />
               </Routes>
             </main>
-            {!isMessages && !isVideoWatch && <ContextPanel />}
-            {isMessages && <ContextPanel />}
+            {!isVideoWatch && <ContextPanel />}
           </div>
         </div>
       </div>

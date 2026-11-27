@@ -26,7 +26,7 @@ export function Sidebar({ selectedChatId, unreadChats = 0 }) {
   return (
     <aside className="sidebar">
       <Link to="/home" className="brand-link" aria-label="LOCO — на главную"><Brand /></Link>
-      <div className="sidebar-caption">ТВОЁ ПРОСТРАНСТВО</div>
+      <div className="sidebar-caption">РАЗДЕЛЫ</div>
       <nav className="main-nav" aria-label="Основная навигация">
         {navigation.map(({ path, label, icon: Icon, mobileHide }) => (
           <NavLink
@@ -46,9 +46,9 @@ export function Sidebar({ selectedChatId, unreadChats = 0 }) {
 
       <div className="sidebar-bottom">
         <div className="practice-note">
-          <span className="tiny-label"><span className="status-dot" />MULTIAPP ЭКОСИСТЕМА</span>
-          <strong>Всё в одном<br />пространстве.</strong>
-          <span>Версия 1.2 · LOCO</span>
+          <span className="tiny-label"><span className="status-dot" />LOCO MULTIAPP</span>
+          <strong>Общайся.<br />Создавай.</strong>
+          <span>Будь в движении · v1.2</span>
           <ArrowUpRight size={22} />
         </div>
 

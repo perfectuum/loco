@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 export function MediaImage({ src, alt = '', className = '', ...rest }) {
-  const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
 
   if (!src || failed) {
@@ -18,9 +17,8 @@ export function MediaImage({ src, alt = '', className = '', ...rest }) {
       alt={alt}
       loading="lazy"
       decoding="async"
-      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={`${className} ${loaded ? 'is-loaded' : 'is-loading-img'}`}
+      className={className}
       {...rest}
     />
   )
