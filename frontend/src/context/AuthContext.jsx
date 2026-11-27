@@ -10,6 +10,7 @@ import {
 
 const AuthContext = createContext(null)
 
+/** Provides JWT session state and silent refresh lifecycle across the app. */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [accessToken, setAccessToken] = useState('')
@@ -37,7 +38,7 @@ export function AuthProvider({ children }) {
           }
         }
       } catch {
-        // guest state
+        setUser(null)
       } finally {
         if (active) setReady(true)
       }
@@ -71,13 +72,12 @@ export function AuthProvider({ children }) {
     const rt = getStoredRefreshToken()
     try {
       await authApi.logout(rt)
-    } catch {
-      // clear locally anyway
+    } finally {
+      setAuthToken('')
+      setStoredRefreshToken('')
+      setAccessToken('')
+      setUser(null)
     }
-    setAuthToken('')
-    setStoredRefreshToken('')
-    setAccessToken('')
-    setUser(null)
   }
 
   async function refreshProfile() {

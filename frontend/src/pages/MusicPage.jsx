@@ -32,7 +32,7 @@ export function MusicPage() {
     updateTrackInQueue,
   } = usePlayer()
 
-  const [tab, setTab] = useState('catalog') // catalog | playlists | liked | history
+  const [tab, setTab] = useState('catalog')
   const [search, setSearch] = useState('')
   const [tracks, setTracks] = useState([])
   const [playlists, setPlaylists] = useState([])
@@ -271,6 +271,7 @@ export function MusicPage() {
           <div className="card track-list">
             {tracks.map((tr, idx) => {
               const active = currentTrack?.id === tr.id
+              const liked = active ? Boolean(currentTrack.isLiked) : Boolean(tr.isLiked)
               return (
                 <div key={`${tr.id}-${idx}`} className={`track-row ${active ? 'is-playing-row' : ''}`}>
                   <span className="track-idx">{idx + 1}</span>
@@ -283,8 +284,8 @@ export function MusicPage() {
                     <span>{tr.artist}</span>
                   </div>
                   <div className="track-actions">
-                    <button type="button" className={`icon-action ${tr.isLiked ? 'is-liked' : ''}`} onClick={() => toggleLike(tr)} title="Мне нравится">
-                      <Heart size={16} fill={tr.isLiked ? 'currentColor' : 'none'} />
+                    <button type="button" className={`icon-action ${liked ? 'is-liked' : ''}`} onClick={() => toggleLike({ ...tr, isLiked: liked })} title="Мне нравится">
+                      <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
                     </button>
                     <button type="button" className="icon-action" onClick={() => addToQueue(tr)} title="Добавить в очередь">
                       <ListPlus size={16} />

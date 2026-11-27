@@ -15,14 +15,13 @@ func TestHubPresenceAndTargetedDelivery(t *testing.T) {
 	if !hub.IsOnline("u1") {
 		t.Fatal("expected u1 to be online")
 	}
-	// Drain init and presence
 	<-c1.Send
 	<-c1.Send
 
 	hub.Register(c2)
-	<-c2.Send // init
-	<-c2.Send // presence u2
-	<-c1.Send // presence u2
+	<-c2.Send
+	<-c2.Send
+	<-c1.Send
 
 	hub.SendToUsers([]string{"u2"}, Event{Type: "message:new", Data: map[string]string{"body": "hello"}})
 	select {
