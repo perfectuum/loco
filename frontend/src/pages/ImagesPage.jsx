@@ -24,7 +24,7 @@ export function ImagesPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const [tab, setTab] = useState('feed') // feed | boards
+  const [tab, setTab] = useState('feed')
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
   const [pins, setPins] = useState([])
@@ -252,9 +252,22 @@ export function ImagesPage() {
                           <button type="button" className={`pin-btn ${pin.isLiked ? 'is-liked' : ''}`} onClick={() => toggleLike(pin)} aria-label="Лайк">
                             <Heart size={15} fill={pin.isLiked ? 'currentColor' : 'none'} />
                           </button>
-                          <button type="button" className="pin-btn save" onClick={() => setActivePin(pin)}>
-                            <Bookmark size={14} /> Сохранить
-                          </button>
+                          {selectedBoard ? (
+                            <button
+                              type="button"
+                              className="pin-btn save"
+                              onClick={async () => {
+                                await toggleSaveBoard(pin, selectedBoard.id)
+                                setPins(prev => prev.filter(p => p.id !== pin.id))
+                              }}
+                            >
+                              <Trash2 size={14} /> Убрать
+                            </button>
+                          ) : (
+                            <button type="button" className="pin-btn save" onClick={() => setActivePin(pin)}>
+                              <Bookmark size={14} /> Сохранить
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>

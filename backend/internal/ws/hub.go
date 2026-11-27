@@ -38,6 +38,7 @@ func NewHub() *Hub {
 	}
 }
 
+// Register tracks a client connection and broadcasts presence when a user comes online.
 func (h *Hub) Register(client *Client) {
 	h.mu.Lock()
 	set, ok := h.clients[client.UserID]
@@ -50,7 +51,6 @@ func (h *Hub) Register(client *Client) {
 	onlineList := h.onlineIDsLocked()
 	h.mu.Unlock()
 
-	// Send current presence snapshot to the newly connected client
 	h.sendToClient(client, Event{
 		Type: "presence:init",
 		Data: map[string]any{"onlineUsers": onlineList},

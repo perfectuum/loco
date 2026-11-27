@@ -53,7 +53,7 @@ export function ContextPanel() {
       }
       setPeople(prev => prev.map(p => (p.id === target.id ? { ...p, isFollowing: !target.isFollowing } : p)))
     } catch {
-      // ignore
+      // Revert skipped; user can retry on next click
     }
   }
 

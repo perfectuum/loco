@@ -361,7 +361,7 @@ var allowedUploadExt = map[string]string{
 }
 
 func (a *API) uploadFile(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<20) // 64 MB
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if err := r.ParseMultipartForm(16 << 20); err != nil {
 		errorJSON(w, http.StatusBadRequest, "upload_too_large", "Файл слишком большой или повреждён (максимум 64 МБ)")
 		return

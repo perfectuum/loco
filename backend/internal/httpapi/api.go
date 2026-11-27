@@ -77,10 +77,10 @@ func queryInt(r *http.Request, name string, def int) int {
 	return n
 }
 
+// Handler wires REST endpoints, WebSocket upgrade, media serving, and SPA fallback.
 func (a *API) Handler(frontend string) http.Handler {
 	mux := http.NewServeMux()
 
-	// Health & Auth
 	mux.HandleFunc("/api/health", a.onlyGet(a.health))
 	mux.HandleFunc("/api/auth/register", a.onlyPost(a.register))
 	mux.HandleFunc("/api/auth/login", a.onlyPost(a.login))
@@ -88,14 +88,12 @@ func (a *API) Handler(frontend string) http.Handler {
 	mux.HandleFunc("/api/auth/logout", a.onlyPost(a.logout))
 	mux.HandleFunc("/api/auth/me", a.onlyGet(a.requireAuth(a.me)))
 
-	// Users, Profiles & Uploads
 	mux.HandleFunc("/api/users", a.onlyGet(a.optionalAuth(a.users)))
 	mux.HandleFunc("/api/users/", a.optionalAuth(a.handleUsersSubpath))
 	mux.HandleFunc("/api/profile", a.requireAuth(a.handleMyProfile))
 	mux.HandleFunc("/api/profile/", a.onlyGet(a.optionalAuth(a.getProfileByUsername)))
 	mux.HandleFunc("/api/upload", a.onlyPost(a.requireAuth(a.uploadFile)))
 
-	// Social Feed, News, Search & Notifications
 	mux.HandleFunc("/api/posts", a.optionalAuth(a.handlePosts))
 	mux.HandleFunc("/api/posts/", a.optionalAuth(a.handlePostsSubpath))
 	mux.HandleFunc("/api/news", a.onlyGet(a.listNews))
@@ -106,13 +104,11 @@ func (a *API) Handler(frontend string) http.Handler {
 	mux.HandleFunc("/api/notifications/read-all", a.onlyPost(a.requireAuth(a.readAllNotifications)))
 	mux.HandleFunc("/api/notifications/", a.onlyPost(a.requireAuth(a.readNotification)))
 
-	// Messenger & WebSocket
 	mux.HandleFunc("/api/chats", a.requireAuth(a.handleChats))
 	mux.HandleFunc("/api/chats/", a.requireAuth(a.handleChatsSubpath))
 	mux.HandleFunc("/api/messages/", a.requireAuth(a.handleMessageSubpath))
 	mux.HandleFunc("/ws", a.handleWS)
 
-	// Music, Videos, Images & Boards
 	mux.HandleFunc("/api/tracks", a.optionalAuth(a.handleTracks))
 	mux.HandleFunc("/api/tracks/", a.requireAuth(a.handleTracksSubpath))
 	mux.HandleFunc("/api/playlists", a.requireAuth(a.handlePlaylists))

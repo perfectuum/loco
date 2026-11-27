@@ -25,7 +25,7 @@ export function setStoredRefreshToken(token) {
     if (token) localStorage.setItem(REFRESH_KEY, token)
     else localStorage.removeItem(REFRESH_KEY)
   } catch {
-    // ignore storage limits
+    return
   }
 }
 

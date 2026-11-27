@@ -43,7 +43,7 @@ export function NewsPage() {
       setArticle(full)
       setItems(prev => prev.map(x => (x.id === full.id ? full : x)))
     } catch {
-      // keep preview
+      return
     }
   }
 
