@@ -45,10 +45,8 @@
 
 | Имя | Никнейм | Почта | Телефон |
 | --- | --- | --- | --- |
-| Demyan | `demyan_lox` | `demyan@example.test` | `+79001112233` |
-| Алексей | `alexey` | `alexey@example.test` | `+79002223344` |
-| Саша | `sasha` | `sasha@example.test` | `+79003334455` |
-| Мира | `mira` | `mira@example.test` | `+79004445566` |
+| Илья Сушков | `ilya_sushkov` | `sushkov@example.test` | `+79001112233` |
+| Даниил Коротаев | `daniil_korotaev` | `korotaev@example.test` | `+79002223344` |
 
 ## Быстрый локальный запуск (Windows)
 

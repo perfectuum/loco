@@ -5,14 +5,14 @@ import { getChats } from './api.js'
 const sampleChats = [
   {
     id: '10000000-0000-4000-8000-000000000001',
-    title: 'LOCO Комьюнити',
+    title: 'Команда LOCO',
     kind: 'group',
     avatarKey: 'loco',
-    lastMessage: 'Кто играет сегодня?',
-    lastAuthor: 'Алексей',
+    lastMessage: 'Обновил схему базы данных, можно тестировать чаты и ленту.',
+    lastAuthor: 'Даниил Коротаев',
     updatedAt: '2026-10-15T09:42:00+03:00',
     unreadCount: 1,
-    memberCount: 3,
+    memberCount: 2,
   },
 ]
 

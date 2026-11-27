@@ -30,7 +30,7 @@ test('validates all 7 registration fields and password confirmation', () => {
 
 test('validates login and formats media counters', () => {
   assert.ok(validateLogin({ login: '', password: '' }).login)
-  assert.deepEqual(validateLogin({ login: 'demyan_lox', password: 'loco2026' }), {})
+  assert.deepEqual(validateLogin({ login: 'ilya_sushkov', password: 'loco2026' }), {})
   assert.equal(formatDuration(125), '2:05')
   assert.equal(formatViews(1540), '1.5K')
 })

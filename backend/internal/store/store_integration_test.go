@@ -24,7 +24,7 @@ func TestPostgresQueriesAndConstraints(t *testing.T) {
 	defer db.Pool.Close()
 
 	users, err := db.Users(ctx)
-	if err != nil || len(users) < 3 {
+	if err != nil || len(users) < 2 {
 		t.Fatalf("users: %v, count: %d", err, len(users))
 	}
 	posts, err := db.Posts(ctx)
@@ -32,7 +32,7 @@ func TestPostgresQueriesAndConstraints(t *testing.T) {
 		t.Fatalf("posts: %v, count: %d", err, len(posts))
 	}
 	chats, err := db.Chats(ctx)
-	if err != nil || len(chats) < 8 || chats[0].MemberCount < 3 {
+	if err != nil || len(chats) < 8 || chats[0].MemberCount < 2 {
 		t.Fatalf("unexpected chats: %v, %+v", err, chats)
 	}
 
