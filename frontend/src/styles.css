@@ -139,6 +139,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .avatar > img:not(.avatar-photo) { width: 28px; height: 28px; }
 .avatar > span { font-size: 16px; }
 .avatar-loco { background: #0c0c11; border-color: #ff60376b; }
+.avatar-ilya { background: linear-gradient(135deg, #d84b26, #2b1d2e 70%); color: #ffe6dd; }
+.avatar-daniil { background: linear-gradient(135deg, #3c5d87, #1c2433 70%); color: #dbe9ff; }
 .avatar-anime { background: radial-gradient(circle at 65% 25%, #765874, #312b49 55%, #182032); color: #f5bfd8; }
 .avatar-alexey { background: linear-gradient(130deg, #4b4f55, #1b232d 70%); color: #d7e0ed; }
 .avatar-demyan { background: linear-gradient(135deg, #704444, #27253c 55%, #191b29); color: #ffd2cb; }
@@ -619,7 +621,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .auth-submit { width: 100%; justify-content: space-between; margin-top: 6px; }
 .login-divider { display: flex; align-items: center; gap: 12px; font-size: 9px; letter-spacing: 1.2px; color: var(--text-dim); margin: 20px 0 12px; }
 .login-divider > span { height: 1px; flex: 1; background: var(--border); }
-.demo-accounts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.demo-accounts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .demo-account-btn { display: flex; align-items: flex-start; gap: 7px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-3); text-align: left; }
 .demo-account-btn:hover { border-color: var(--accent); }
 .demo-account-btn svg { color: var(--accent); flex-shrink: 0; margin-top: 2px; }

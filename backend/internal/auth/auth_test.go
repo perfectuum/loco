@@ -19,7 +19,7 @@ func TestPasswordAndJWT(t *testing.T) {
 	if VerifyPassword(hash, "wrong") {
 		t.Fatal("expected wrong password to fail")
 	}
-	tok, _, err := mgr.IssueAccessToken("user-1", "demyan_lox")
+	tok, _, err := mgr.IssueAccessToken("user-1", "ilya_sushkov")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestPasswordAndJWT(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if claims.UserID != "user-1" || claims.Username != "demyan_lox" {
+	if claims.UserID != "user-1" || claims.Username != "ilya_sushkov" {
 		t.Fatalf("unexpected claims: %+v", claims)
 	}
 	otherMgr, _ := NewManager("different-secret-16-chars-long")
@@ -44,15 +44,15 @@ func TestRegistrationValidators(t *testing.T) {
 	if _, err := NormalizePhone("123"); err == nil {
 		t.Fatal("expected short phone to fail")
 	}
-	email, err := NormalizeEmail(" Demyan@Example.COM ")
-	if err != nil || email != "demyan@example.com" {
+	email, err := NormalizeEmail(" Sushkov@Example.COM ")
+	if err != nil || email != "sushkov@example.com" {
 		t.Fatalf("unexpected email normalization: %s, %v", email, err)
 	}
 	if _, err := NormalizeEmail("invalid-email"); err == nil {
 		t.Fatal("expected invalid email to fail")
 	}
-	username, err := NormalizeUsername("Demyan_Lox")
-	if err != nil || username != "demyan_lox" {
+	username, err := NormalizeUsername("Ilya_Sushkov")
+	if err != nil || username != "ilya_sushkov" {
 		t.Fatalf("unexpected username normalization: %s, %v", username, err)
 	}
 	if _, err := NormalizeUsername("a!"); err == nil {
