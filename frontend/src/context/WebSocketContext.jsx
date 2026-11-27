@@ -4,6 +4,7 @@ import { notificationsApi } from '../lib/api'
 
 const WebSocketContext = createContext(null)
 
+/** Manages real-time WebSocket connection, online presence, typing states, and live notifications. */
 export function WebSocketProvider({ children }) {
   const { user, accessToken } = useAuth()
   const [onlineUsers, setOnlineUsers] = useState(() => new Set())
@@ -27,7 +28,7 @@ export function WebSocketProvider({ children }) {
       setNotifications(res.data || [])
       setUnreadNotifications(res.meta?.unreadCount || 0)
     } catch {
-      // ignore transient fetch errors
+      return
     }
   }, [user])
 
@@ -121,7 +122,7 @@ export function WebSocketProvider({ children }) {
           try {
             fn(parsed)
           } catch {
-            // ignore listener error
+            continue
           }
         }
       }

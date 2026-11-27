@@ -49,7 +49,7 @@ export function TopBar() {
     setNotifOpen(false)
     if (n.entityType === 'user' && n.actor?.username) navigate(`/profile/${n.actor.username}`)
     else if (n.entityType === 'post') navigate('/home')
-    else if (n.entityType === 'video' && n.entityID) navigate(`/video/${n.entityID}`)
+    else if (n.entityType === 'video' && n.entityId) navigate(`/video/${n.entityId}`)
     else if (n.entityType === 'image') navigate('/images')
   }
 

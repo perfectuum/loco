@@ -62,7 +62,6 @@ func (s *Store) CreateUser(ctx context.Context, in CreateUserInput) (UserPrivate
 		return UserPrivate{}, mapDBError(err)
 	}
 
-	// Join default community chat if present so new accounts immediately have a welcoming group chat.
 	_, _ = tx.Exec(ctx, `
 		INSERT INTO chat_members (chat_id, user_id, last_read_at)
 		SELECT id, $1::uuid, now() FROM chats WHERE id = '10000000-0000-4000-8000-000000000001'

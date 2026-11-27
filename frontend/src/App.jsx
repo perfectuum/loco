@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { AuthProvider } from './context/AuthContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { WebSocketProvider } from './context/WebSocketContext'
 import { PlayerProvider } from './context/PlayerContext'
@@ -20,11 +20,16 @@ import { SearchPage } from './pages/SearchPage'
 
 function Shell() {
   const { pathname } = useLocation()
+  const { ready } = useAuth()
   const [selectedChatId, setSelectedChatId] = useState('')
   const [unreadChats, setUnreadChats] = useState(0)
 
   if (pathname === '/login') {
     return <LoginPage />
+  }
+
+  if (!ready) {
+    return <div className="app-boot" aria-busy="true">Загрузка LOCO...</div>
   }
 
   const isMessages = pathname.startsWith('/messages')

@@ -144,6 +144,5 @@ npm run dev
 ## Проверки и тестирование
 
 - Go unit + integration тесты: `cd backend && go test ./... -v`
-- Frontend unit тесты: `cd frontend && node --test src/lib/*.test.js`
+- Frontend unit тесты: `cd frontend && npm test`
 - HTTP/API проверка запущенного сервера: `powershell -ExecutionPolicy Bypass -File scripts/check.ps1`
-- Подробности верификации: `docs/verification.md`
