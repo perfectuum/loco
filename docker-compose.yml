@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: loco
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loco_docker_pass}
+      POSTGRES_DB: loco
+    ports:
+      - "5432:5432"
+    volumes:
+      - loco_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loco -d loco"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://loco:${POSTGRES_PASSWORD:-loco_docker_pass}@postgres:5432/loco?sslmode=disable
+      HTTP_ADDR: 0.0.0.0:8080
+      FRONTEND_DIR: /app/frontend/dist
+      MEDIA_DIR: /app/media
+      UPLOADS_DIR: /app/uploads
+      JWT_SECRET: ${JWT_SECRET:-loco-docker-jwt-secret-change-in-production-2026}
+    ports:
+      - "8080:8080"
+    volumes:
+      - loco_uploads:/app/uploads
+
+volumes:
+  loco_pgdata:
+  loco_uploads:
