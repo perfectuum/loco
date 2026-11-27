@@ -140,19 +140,16 @@ export function VideoPage() {
   const { openMiniVideo } = usePlayer()
   const navigate = useNavigate()
 
-  // Catalog state
   const [videos, setVideos] = useState([])
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
   const [historyMode, setHistoryMode] = useState(false)
   const [loading, setLoading] = useState(true)
 
-  // Publish modal state
   const [publishOpen, setPublishOpen] = useState(false)
   const [form, setForm] = useState({ title: '', description: '', category: 'Технологии', videoUrl: '', thumbnailUrl: '', durationSeconds: 8 })
   const [publishing, setPublishing] = useState(false)
 
-  // Watch page state
   const [detail, setDetail] = useState(null)
   const [commentBody, setCommentBody] = useState('')
 
@@ -223,7 +220,7 @@ export function VideoPage() {
       if (nextLiked) await videosApi.like(v.id)
       else await videosApi.unlike(v.id)
     } catch {
-      // ignore
+      return
     }
   }
 
@@ -246,7 +243,7 @@ export function VideoPage() {
       if (next) await usersApi.follow(author.id)
       else await usersApi.unfollow(author.id)
     } catch {
-      // ignore
+      return
     }
   }
 
@@ -438,7 +435,11 @@ export function VideoPage() {
             {videos.map(v => (
               <Link key={v.id} to={`/video/${v.id}`} className="card video-card">
                 <div className="video-thumb">
-                  <MediaImage src={v.thumbnailUrl} alt={v.title} />
+                  {v.thumbnailUrl ? (
+                    <MediaImage src={v.thumbnailUrl} alt={v.title} />
+                  ) : (
+                    <video src={v.videoUrl} preload="metadata" muted playsInline className="video-thumb-fallback" />
+                  )}
                   <span className="video-dur">{formatDuration(v.durationSeconds)}</span>
                 </div>
                 <div className="video-card-body">

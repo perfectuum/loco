@@ -40,7 +40,7 @@ export function GlobalPlayer() {
         updateTrackInQueue(currentTrack.id, { isLiked: true, likesCount: (currentTrack.likesCount || 0) + 1 })
       }
     } catch {
-      // ignore
+      return
     }
   }
 

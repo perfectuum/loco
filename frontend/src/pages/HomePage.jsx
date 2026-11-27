@@ -19,9 +19,8 @@ export function HomePage() {
   const [hasMore, setHasMore] = useState(true)
   const [error, setError] = useState('')
 
-  // Composer state
   const [body, setBody] = useState('')
-  const [attachMode, setAttachMode] = useState('') // '', 'image', 'video', 'link'
+  const [attachMode, setAttachMode] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [videoUrl, setVideoUrl] = useState('')
   const [linkUrl, setLinkUrl] = useState('')
@@ -29,7 +28,6 @@ export function HomePage() {
   const [publishing, setPublishing] = useState(false)
   const [formError, setFormError] = useState('')
 
-  // Comments state
   const [openComments, setOpenComments] = useState({})
   const [commentsByPost, setCommentsByPost] = useState({})
   const [commentInputs, setCommentInputs] = useState({})
@@ -57,7 +55,6 @@ export function HomePage() {
     loadPosts(0, false)
   }, [loadPosts])
 
-  // Infinite scroll observer
   useEffect(() => {
     const el = sentinelRef.current
     if (!el || !hasMore || loading || loadingMore) return
@@ -78,8 +75,10 @@ export function HomePage() {
     }
     setFormError('')
     setPublishing(true)
+    const trimmedLink = linkUrl.trim()
+    const normalizedLink = trimmedLink && !/^https?:\/\//i.test(trimmedLink) ? `https://${trimmedLink}` : trimmedLink
     try {
-      const created = await postsApi.create({ body, imageUrl, videoUrl, linkUrl, linkTitle })
+      const created = await postsApi.create({ body, imageUrl, videoUrl, linkUrl: normalizedLink, linkTitle })
       setPosts(prev => [created, ...prev])
       setBody('')
       setImageUrl('')
@@ -126,7 +125,7 @@ export function HomePage() {
         const list = await postsApi.comments(postId)
         setCommentsByPost(prev => ({ ...prev, [postId]: list || [] }))
       } catch {
-        // ignore
+        return
       }
     }
   }

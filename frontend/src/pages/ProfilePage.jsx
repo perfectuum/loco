@@ -26,7 +26,7 @@ export function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [editError, setEditError] = useState('')
 
-  const [followsModal, setFollowsModal] = useState(null) // { title, users }
+  const [followsModal, setFollowsModal] = useState(null)
 
   const loadProfile = useCallback(async () => {
     if (!targetIdentifier) {

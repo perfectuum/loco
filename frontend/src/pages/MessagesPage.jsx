@@ -42,7 +42,6 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   const [editingMsg, setEditingMsg] = useState(null)
   const [sending, setSending] = useState(false)
 
-  // New chat modal
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [allUsers, setAllUsers] = useState([])
   const [groupMode, setGroupMode] = useState(false)
@@ -51,6 +50,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
 
   const bottomRef = useRef(null)
   const fileInputRef = useRef(null)
+  const composerInputRef = useRef(null)
   const lastTypingSentRef = useRef(0)
 
   const activeChatId = chatId || selectedId || chats[0]?.id || ''
@@ -114,7 +114,6 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages.length, activeChatId])
 
-  // Real-time WebSocket updates
   useEffect(() => {
     return subscribe(event => {
       if (event.type === 'message:new' && event.data) {
@@ -180,8 +179,6 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
     try {
       const up = await uploadFile(file)
       setAttachImg(up.url)
-    } catch {
-      // ignore
     } finally {
       setUploadingImg(false)
     }
@@ -217,12 +214,8 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   }
 
   async function handleDeleteMessage(msg) {
-    try {
-      const deleted = await chatsApi.deleteMessage(msg.id)
-      setMessages(prev => prev.map(m => (m.id === deleted.id ? deleted : m)))
-    } catch {
-      // ignore
-    }
+    const deleted = await chatsApi.deleteMessage(msg.id)
+    setMessages(prev => prev.map(m => (m.id === deleted.id ? deleted : m)))
   }
 
   async function openNewChatModal() {
@@ -231,7 +224,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
       const list = await usersApi.list('')
       setAllUsers((list || []).filter(u => u.id !== user?.id))
     } catch {
-      // ignore
+      setAllUsers([])
     }
   }
 
@@ -413,10 +406,10 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
                   </div>
                   {!msg.isDeleted && (
                     <div className="msg-hover-actions">
-                      <button type="button" onClick={() => { setEditingMsg(null); setReplyTo(msg) }} title="Ответить" aria-label="Ответить"><Reply size={14} /></button>
+                      <button type="button" onClick={() => { setEditingMsg(null); setReplyTo(msg); composerInputRef.current?.focus() }} title="Ответить" aria-label="Ответить"><Reply size={14} /></button>
                       {mine && (
                         <>
-                          <button type="button" onClick={() => { setReplyTo(null); setEditingMsg(msg); setMsgText(msg.body) }} title="Редактировать" aria-label="Редактировать"><Edit3 size={14} /></button>
+                          <button type="button" onClick={() => { setReplyTo(null); setEditingMsg(msg); setMsgText(msg.body); composerInputRef.current?.focus() }} title="Редактировать" aria-label="Редактировать"><Edit3 size={14} /></button>
                           <button type="button" onClick={() => handleDeleteMessage(msg)} title="Удалить" aria-label="Удалить"><Trash2 size={14} /></button>
                         </>
                       )}
@@ -469,6 +462,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
               {uploadingImg ? <ImageIcon size={19} className="spin" /> : <Paperclip size={19} />}
             </button>
             <input
+              ref={composerInputRef}
               className="composer-input"
               placeholder="Написать сообщение..."
               value={msgText}

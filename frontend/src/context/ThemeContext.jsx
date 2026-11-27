@@ -17,7 +17,7 @@ export function ThemeProvider({ children }) {
     try {
       localStorage.setItem('loco_theme', theme)
     } catch {
-      // ignore
+      return
     }
   }, [theme])
 
