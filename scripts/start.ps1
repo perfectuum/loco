@@ -52,11 +52,15 @@ try {
     if (-not (Test-Path -LiteralPath $envPath)) {
         if (Test-Path -LiteralPath (Join-Path $dataPath 'PG_VERSION')) { throw 'The existing database requires its original .env file. Restore .env before starting.' }
         $bytes = New-Object byte[] 24
+        $jwtBytes = New-Object byte[] 32
         $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
         $rng.GetBytes($bytes)
+        $rng.GetBytes($jwtBytes)
         $rng.Dispose()
         $password = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
-        $configText = "DATABASE_URL=postgres://loco:$password@127.0.0.1:55432/loco?sslmode=disable`nHTTP_ADDR=127.0.0.1:8080`nFRONTEND_DIR=frontend/dist`n"
+        $jwtSecret = [BitConverter]::ToString($jwtBytes).Replace('-', '').ToLowerInvariant()
+        $defaultPgPort = if (Test-LocalPort 55432) { 55433 } else { 55432 }
+        $configText = "DATABASE_URL=postgres://loco:${password}@127.0.0.1:${defaultPgPort}/loco?sslmode=disable`nHTTP_ADDR=127.0.0.1:8080`nFRONTEND_DIR=frontend/dist`nJWT_SECRET=${jwtSecret}`nUPLOADS_DIR=.runtime/uploads`n"
         [System.IO.File]::WriteAllText($envPath, $configText, (New-Object System.Text.UTF8Encoding($false)))
     }
     $configuration = @{}
@@ -68,11 +72,12 @@ try {
         throw 'START.cmd requires HTTP_ADDR=127.0.0.1:8080 and FRONTEND_DIR=frontend/dist. For custom settings, run the backend manually.'
     }
     $databaseUri = [Uri]$configuration['DATABASE_URL']
-    if ($databaseUri.Host -ne '127.0.0.1' -or $databaseUri.Port -ne 55432 -or $databaseUri.AbsolutePath -ne '/loco' -or $databaseUri.UserInfo -notlike 'loco:*') {
-        throw 'START.cmd requires the local loco database at 127.0.0.1:55432. For another database, run the backend manually.'
+    $pgPort = $databaseUri.Port
+    if ($databaseUri.Host -ne '127.0.0.1' -or $pgPort -lt 1024 -or $pgPort -gt 65535 -or $databaseUri.AbsolutePath -ne '/loco' -or $databaseUri.UserInfo -notlike 'loco:*') {
+        throw 'START.cmd requires the local loco database at 127.0.0.1:<port>/loco. For another database, run the backend manually.'
     }
     if (-not (Test-Path -LiteralPath (Join-Path $dataPath 'PG_VERSION'))) {
-        if (Test-LocalPort 55432) { throw 'Port 55432 is occupied by another database.' }
+        if (Test-LocalPort $pgPort) { throw "Port $pgPort is occupied by another database." }
         $password = [Uri]::UnescapeDataString(($databaseUri.UserInfo -split ':', 2)[1])
         $passwordFile = Join-Path $pgRuntimePath 'init-password.tmp'
         [System.IO.File]::WriteAllText($passwordFile, $password, (New-Object System.Text.UTF8Encoding($false)))
@@ -85,8 +90,8 @@ try {
     }
     & $pgControl status -D $dataPath *> $null
     if ($LASTEXITCODE -ne 0) {
-        if (Test-LocalPort 55432) { throw 'Port 55432 is occupied by another database.' }
-        $arguments = @('start', '-D', ('"' + $dataPath + '"'), '-l', ('"' + (Join-Path $pgRuntimePath 'postgresql.log') + '"'), '-o', '"-h 127.0.0.1 -p 55432"', '-w', '-t', '20')
+        if (Test-LocalPort $pgPort) { throw "Port $pgPort is occupied by another database." }
+        $arguments = @('start', '-D', ('"' + $dataPath + '"'), '-l', ('"' + (Join-Path $pgRuntimePath 'postgresql.log') + '"'), '-o', "`"-h 127.0.0.1 -p $pgPort`"", '-w', '-t', '20')
         $pgStarter = Start-Process -FilePath $pgControl -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtimePath 'pg-start.log') -RedirectStandardError (Join-Path $runtimePath 'pg-start-error.log')
         if (-not $pgStarter.WaitForExit(25000)) { throw 'PostgreSQL start timed out.' }
         & $pgControl status -D $dataPath *> $null
@@ -94,10 +99,10 @@ try {
     }
     $env:PGPASSWORD = [Uri]::UnescapeDataString(($databaseUri.UserInfo -split ':', 2)[1])
     try {
-        $databaseExists = & (Join-Path $pgBin 'psql.exe') -h 127.0.0.1 -p 55432 -U loco -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='loco'"
+        $databaseExists = & (Join-Path $pgBin 'psql.exe') -h 127.0.0.1 -p $pgPort -U loco -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='loco'"
         if ($LASTEXITCODE -ne 0) { throw 'Database connection failed.' }
         if ($databaseExists -ne '1') {
-            & (Join-Path $pgBin 'createdb.exe') -h 127.0.0.1 -p 55432 -U loco loco
+            & (Join-Path $pgBin 'createdb.exe') -h 127.0.0.1 -p $pgPort -U loco loco
             if ($LASTEXITCODE -ne 0) { throw 'Database creation failed.' }
         }
     } finally {
