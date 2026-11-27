@@ -8,15 +8,29 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
+	"loco/backend/internal/auth"
 	"loco/backend/internal/store"
+	"loco/backend/internal/ws"
 )
 
 type API struct {
-	Store *store.Store
+	Store      *store.Store
+	JWT        *auth.Manager
+	Hub        *ws.Hub
+	UploadsDir string
+	MediaDir   string
 }
+
+type ctxKey string
+
+const (
+	ctxUserID   ctxKey = "uid"
+	ctxUsername ctxKey = "username"
+)
 
 func JSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -31,16 +45,103 @@ func errorJSON(w http.ResponseWriter, status int, code, message string) {
 	JSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": message}})
 }
 
+func methodNotAllowed(w http.ResponseWriter, allowed string) {
+	w.Header().Set("Allow", allowed)
+	errorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed", "Метод не поддерживается")
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(dst); err != nil {
+		errorJSON(w, http.StatusBadRequest, "invalid_json", "Некорректный формат JSON")
+		return false
+	}
+	return true
+}
+
+func userIDFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxUserID).(string)
+	return v
+}
+
+func queryInt(r *http.Request, name string, def int) int {
+	raw := strings.TrimSpace(r.URL.Query().Get(name))
+	if raw == "" {
+		return def
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return def
+	}
+	return n
+}
+
 func (a *API) Handler(frontend string) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/health", a.readOnly(a.health))
-	mux.HandleFunc("/api/users", a.readOnly(a.users))
-	mux.HandleFunc("/api/posts", a.readOnly(a.posts))
-	mux.HandleFunc("/api/chats", a.readOnly(a.chats))
+
+	// Health & Auth
+	mux.HandleFunc("/api/health", a.onlyGet(a.health))
+	mux.HandleFunc("/api/auth/register", a.onlyPost(a.register))
+	mux.HandleFunc("/api/auth/login", a.onlyPost(a.login))
+	mux.HandleFunc("/api/auth/refresh", a.onlyPost(a.refresh))
+	mux.HandleFunc("/api/auth/logout", a.onlyPost(a.logout))
+	mux.HandleFunc("/api/auth/me", a.onlyGet(a.requireAuth(a.me)))
+
+	// Users, Profiles & Uploads
+	mux.HandleFunc("/api/users", a.onlyGet(a.optionalAuth(a.users)))
+	mux.HandleFunc("/api/users/", a.optionalAuth(a.handleUsersSubpath))
+	mux.HandleFunc("/api/profile", a.requireAuth(a.handleMyProfile))
+	mux.HandleFunc("/api/profile/", a.onlyGet(a.optionalAuth(a.getProfileByUsername)))
+	mux.HandleFunc("/api/upload", a.onlyPost(a.requireAuth(a.uploadFile)))
+
+	// Social Feed, News, Search & Notifications
+	mux.HandleFunc("/api/posts", a.optionalAuth(a.handlePosts))
+	mux.HandleFunc("/api/posts/", a.optionalAuth(a.handlePostsSubpath))
+	mux.HandleFunc("/api/news", a.onlyGet(a.listNews))
+	mux.HandleFunc("/api/news/popular", a.onlyGet(a.popularNews))
+	mux.HandleFunc("/api/news/", a.onlyGet(a.getNews))
+	mux.HandleFunc("/api/search", a.onlyGet(a.optionalAuth(a.search)))
+	mux.HandleFunc("/api/notifications", a.onlyGet(a.requireAuth(a.listNotifications)))
+	mux.HandleFunc("/api/notifications/read-all", a.onlyPost(a.requireAuth(a.readAllNotifications)))
+	mux.HandleFunc("/api/notifications/", a.onlyPost(a.requireAuth(a.readNotification)))
+
+	// Messenger & WebSocket
+	mux.HandleFunc("/api/chats", a.requireAuth(a.handleChats))
+	mux.HandleFunc("/api/chats/", a.requireAuth(a.handleChatsSubpath))
+	mux.HandleFunc("/api/messages/", a.requireAuth(a.handleMessageSubpath))
+	mux.HandleFunc("/ws", a.handleWS)
+
+	// Music, Videos, Images & Boards
+	mux.HandleFunc("/api/tracks", a.optionalAuth(a.handleTracks))
+	mux.HandleFunc("/api/tracks/", a.requireAuth(a.handleTracksSubpath))
+	mux.HandleFunc("/api/playlists", a.requireAuth(a.handlePlaylists))
+	mux.HandleFunc("/api/playlists/", a.requireAuth(a.handlePlaylistsSubpath))
+
+	mux.HandleFunc("/api/videos", a.optionalAuth(a.handleVideos))
+	mux.HandleFunc("/api/videos/", a.optionalAuth(a.handleVideosSubpath))
+
+	mux.HandleFunc("/api/images", a.optionalAuth(a.handleImages))
+	mux.HandleFunc("/api/images/", a.optionalAuth(a.handleImagesSubpath))
+	mux.HandleFunc("/api/boards", a.requireAuth(a.handleBoards))
+	mux.HandleFunc("/api/boards/", a.requireAuth(a.handleBoardsSubpath))
+
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusNotFound, "not_found", "Маршрут не найден")
 	})
+
+	mediaDir := a.MediaDir
+	if mediaDir == "" {
+		mediaDir = "media"
+	}
+	uploadsDir := a.UploadsDir
+	if uploadsDir == "" {
+		uploadsDir = filepath.Join(".runtime", "uploads")
+	}
+	mux.Handle("/media/", http.StripPrefix("/media/", http.FileServer(http.Dir(mediaDir))))
+	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(uploadsDir))))
 	mux.Handle("/", spa(frontend))
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -55,73 +156,132 @@ func (a *API) Handler(frontend string) http.Handler {
 	})
 }
 
-func (a *API) readOnly(next http.HandlerFunc) http.HandlerFunc {
+func (a *API) onlyGet(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", "GET")
-			errorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed", "Доступен только GET")
+			methodNotAllowed(w, http.MethodGet)
 			return
 		}
-		if r.URL.RawQuery != "" {
-			errorJSON(w, http.StatusBadRequest, "invalid_query", "Параметры запроса не поддерживаются")
-			return
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 		defer cancel()
 		next(w, r.WithContext(ctx))
 	}
 }
 
-func (a *API) failed(w http.ResponseWriter, err error) {
-	slog.Error("database request failed", "error", err)
-	if errors.Is(err, context.DeadlineExceeded) {
-		errorJSON(w, http.StatusGatewayTimeout, "timeout", "Превышено время ожидания данных")
-		return
+func (a *API) onlyPost(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			methodNotAllowed(w, http.MethodPost)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		next(w, r.WithContext(ctx))
 	}
-	errorJSON(w, http.StatusServiceUnavailable, "database_unavailable", "База данных временно недоступна")
+}
+
+func (a *API) extractClaims(r *http.Request) (*auth.Claims, bool) {
+	if a.JWT == nil {
+		return nil, false
+	}
+	token := ""
+	if hdr := r.Header.Get("Authorization"); strings.HasPrefix(hdr, "Bearer ") {
+		token = strings.TrimSpace(strings.TrimPrefix(hdr, "Bearer "))
+	}
+	if token == "" {
+		if c, err := r.Cookie("loco_access"); err == nil && c.Value != "" {
+			token = c.Value
+		}
+	}
+	if token == "" {
+		token = strings.TrimSpace(r.URL.Query().Get("token"))
+	}
+	if token == "" {
+		return nil, false
+	}
+	claims, err := a.JWT.ParseAccessToken(token)
+	if err != nil {
+		return nil, false
+	}
+	return claims, true
+}
+
+func (a *API) optionalAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if claims, ok := a.extractClaims(r); ok {
+			ctx := context.WithValue(r.Context(), ctxUserID, claims.UserID)
+			ctx = context.WithValue(ctx, ctxUsername, claims.Username)
+			r = r.WithContext(ctx)
+		}
+		next(w, r)
+	}
+}
+
+func (a *API) requireAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := a.extractClaims(r)
+		if !ok {
+			errorJSON(w, http.StatusUnauthorized, "unauthorized", "Требуется авторизация")
+			return
+		}
+		ctx := context.WithValue(r.Context(), ctxUserID, claims.UserID)
+		ctx = context.WithValue(ctx, ctxUsername, claims.Username)
+		next(w, r.WithContext(ctx))
+	}
+}
+
+func (a *API) failed(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		errorJSON(w, http.StatusNotFound, "not_found", "Запись не найдена")
+	case errors.Is(err, store.ErrForbidden):
+		errorJSON(w, http.StatusForbidden, "forbidden", "Недостаточно прав для этого действия")
+	case errors.Is(err, store.ErrConflict):
+		errorJSON(w, http.StatusConflict, "conflict", err.Error())
+	case errors.Is(err, store.ErrInvalid):
+		errorJSON(w, http.StatusBadRequest, "validation_error", err.Error())
+	case errors.Is(err, context.DeadlineExceeded):
+		errorJSON(w, http.StatusGatewayTimeout, "timeout", "Превышено время ожидания данных")
+	default:
+		slog.Error("database request failed", "error", err)
+		errorJSON(w, http.StatusServiceUnavailable, "database_unavailable", "База данных временно недоступна")
+	}
 }
 
 func (a *API) health(w http.ResponseWriter, r *http.Request) {
+	if r.URL.RawQuery != "" {
+		errorJSON(w, http.StatusBadRequest, "invalid_query", "Параметры запроса не поддерживаются")
+		return
+	}
+	if a.Store == nil || a.Store.Pool == nil {
+		errorJSON(w, http.StatusServiceUnavailable, "database_unavailable", "База данных не инициализирована")
+		return
+	}
 	if err := a.Store.Pool.Ping(r.Context()); err != nil {
 		a.failed(w, err)
 		return
 	}
-	JSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "connected", "stage": "2026-10-15", "mode": "prototype"})
+	JSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "connected", "version": "1.2", "mode": "multiapp"})
 }
 
-func (a *API) users(w http.ResponseWriter, r *http.Request) {
-	users, err := a.Store.Users(r.Context())
-	if err != nil {
-		a.failed(w, err)
+func (a *API) notifyUser(ctx context.Context, targetUserID, actorID, nType, entityType, entityID, message string) {
+	if a.Store == nil || targetUserID == "" || targetUserID == actorID {
 		return
 	}
-	JSON(w, http.StatusOK, map[string]any{"data": users})
-}
-
-func (a *API) posts(w http.ResponseWriter, r *http.Request) {
-	posts, err := a.Store.Posts(r.Context())
-	if err != nil {
-		a.failed(w, err)
+	notif, err := a.Store.CreateNotification(ctx, targetUserID, actorID, nType, entityType, entityID, message)
+	if err != nil || notif.ID == "" {
 		return
 	}
-	JSON(w, http.StatusOK, map[string]any{"data": posts})
-}
-
-func (a *API) chats(w http.ResponseWriter, r *http.Request) {
-	chats, err := a.Store.Chats(r.Context())
-	if err != nil {
-		a.failed(w, err)
-		return
+	if a.Hub != nil {
+		a.Hub.SendToUsers([]string{targetUserID}, ws.Event{Type: "notification:new", Data: notif})
 	}
-	JSON(w, http.StatusOK, map[string]any{"data": chats, "meta": map[string]string{"mode": "demo", "userId": store.DemoUserID}})
 }
 
 func spa(root string) http.Handler {
 	files := http.FileServer(http.Dir(root))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			errorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed", "Метод не поддерживается")
+			methodNotAllowed(w, "GET, HEAD")
 			return
 		}
 		clean := filepath.Clean(filepath.FromSlash("/" + r.URL.Path))
