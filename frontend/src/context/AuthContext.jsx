@@ -1,0 +1,99 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import {
+  authApi,
+  getStoredRefreshToken,
+  refreshSession,
+  setAuthListener,
+  setAuthToken,
+  setStoredRefreshToken,
+} from '../lib/api'
+
+const AuthContext = createContext(null)
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null)
+  const [accessToken, setAccessToken] = useState('')
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    setAuthListener(session => {
+      if (!session) {
+        setUser(null)
+        setAccessToken('')
+      } else {
+        setUser(session.user)
+        setAccessToken(session.accessToken)
+      }
+    })
+
+    let active = true
+    ;(async () => {
+      try {
+        if (getStoredRefreshToken()) {
+          const session = await refreshSession()
+          if (active && session?.user) {
+            setUser(session.user)
+            setAccessToken(session.accessToken)
+          }
+        }
+      } catch {
+        // guest state
+      } finally {
+        if (active) setReady(true)
+      }
+    })()
+
+    return () => {
+      active = false
+      setAuthListener(null)
+    }
+  }, [])
+
+  function applySession(session) {
+    setAuthToken(session.accessToken)
+    setStoredRefreshToken(session.refreshToken)
+    setAccessToken(session.accessToken)
+    setUser(session.user)
+    return session.user
+  }
+
+  async function login(loginValue, password) {
+    const session = await authApi.login({ login: loginValue, password })
+    return applySession(session)
+  }
+
+  async function register(payload) {
+    const session = await authApi.register(payload)
+    return applySession(session)
+  }
+
+  async function logout() {
+    const rt = getStoredRefreshToken()
+    try {
+      await authApi.logout(rt)
+    } catch {
+      // clear locally anyway
+    }
+    setAuthToken('')
+    setStoredRefreshToken('')
+    setAccessToken('')
+    setUser(null)
+  }
+
+  async function refreshProfile() {
+    if (!accessToken) return null
+    const fresh = await authApi.me()
+    setUser(fresh)
+    return fresh
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, setUser, accessToken, ready, login, register, logout, refreshProfile }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  return useContext(AuthContext)
+}
