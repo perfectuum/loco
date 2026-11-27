@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Bookmark,
   Edit3,
@@ -27,6 +27,7 @@ export function ImagesPage() {
   const [tab, setTab] = useState('feed')
   const [category, setCategory] = useState('Все')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [pins, setPins] = useState([])
   const [boards, setBoards] = useState([])
   const [selectedBoard, setSelectedBoard] = useState(null)
@@ -40,23 +41,33 @@ export function ImagesPage() {
   const [boardTitle, setBoardTitle] = useState('')
   const [boardDesc, setBoardDesc] = useState('')
   const [editingBoard, setEditingBoard] = useState(null)
+  const hasLoadedRef = useRef(false)
+  const reqIdRef = useRef(0)
 
-  const loadImages = useCallback(async () => {
-    setLoading(true)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedSearch(search), 180)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const loadImages = useCallback(async ({ silent = false } = {}) => {
+    const reqId = ++reqIdRef.current
+    if (!silent) setLoading(true)
     try {
       const [imgList, boardList] = await Promise.all([
-        imagesApi.list({ q: search, category, boardId: selectedBoard?.id || '' }),
+        imagesApi.list({ q: debouncedSearch, category, boardId: selectedBoard?.id || '' }),
         user ? imagesApi.boards() : Promise.resolve([]),
       ])
+      if (reqId !== reqIdRef.current) return
+      hasLoadedRef.current = true
       setPins(imgList || [])
       setBoards(boardList || [])
     } finally {
-      setLoading(false)
+      if (reqId === reqIdRef.current) setLoading(false)
     }
-  }, [search, category, selectedBoard?.id, user])
+  }, [debouncedSearch, category, selectedBoard?.id, user])
 
   useEffect(() => {
-    loadImages()
+    loadImages({ silent: hasLoadedRef.current })
   }, [loadImages])
 
   async function toggleLike(pin) {
@@ -140,7 +151,7 @@ export function ImagesPage() {
       <div className="page-container">
         <div className="page-header-row">
           <div>
-            <span className="eyebrow">ВИЗУАЛЬНЫЕ КОЛЛЕКЦИИ</span>
+            <span className="eyebrow">ПОДБОРКИ И ДОСКИ</span>
             <h1>Изображения<span className="accent-point">.</span></h1>
           </div>
           <div className="header-actions-row">
@@ -191,8 +202,8 @@ export function ImagesPage() {
             </div>
           ) : boards.length === 0 ? (
             <div className="card empty-card">
-              <strong>У вас пока нет досок</strong>
-              <p>Создайте коллекцию «Архитектура», «Дизайн» или «Игры» и сохраняйте туда вдохновляющие фото.</p>
+              <strong>Досок пока нет</strong>
+              <p>Создайте доску (например, «Архитектура» или «Дизайн») и сохраняйте туда картинки.</p>
             </div>
           ) : (
             <div className="boards-grid">

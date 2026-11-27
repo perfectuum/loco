@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Clapperboard, FileText, Image as ImageIcon, Music2, Newspaper, Play, Search, UserRound } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { searchApi } from '../lib/api'
@@ -14,6 +14,7 @@ const SEARCH_TABS = [
   ['videos', 'Видео'],
   ['tracks', 'Музыка'],
   ['images', 'Изображения'],
+  ['news', 'Новости'],
 ]
 
 export function SearchPage() {
@@ -24,6 +25,7 @@ export function SearchPage() {
   const [tab, setTab] = useState('all')
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState({ users: [], posts: [], videos: [], tracks: [], images: [], news: [] })
+  const reqIdRef = useRef(0)
 
   useEffect(() => {
     setQuery(params.get('q') || '')
@@ -35,12 +37,11 @@ export function SearchPage() {
       setResults({ users: [], posts: [], videos: [], tracks: [], images: [], news: [] })
       return
     }
-    let active = true
+    const reqId = ++reqIdRef.current
     setLoading(true)
     searchApi.query(q, tab)
-      .then(data => { if (active && data) setResults(data) })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+      .then(data => { if (reqId === reqIdRef.current && data) setResults(data) })
+      .finally(() => { if (reqId === reqIdRef.current) setLoading(false) })
   }, [params, tab])
 
   function submit(e) {
@@ -53,7 +54,8 @@ export function SearchPage() {
     results.posts.length +
     results.videos.length +
     results.tracks.length +
-    results.images.length
+    results.images.length +
+    results.news.length
 
   return (
     <div className="page-scroll">
@@ -83,9 +85,9 @@ export function SearchPage() {
           <div className="card empty-card">
             <Search size={30} />
             <strong>Введите слово для поиска</strong>
-            <p>Найдутся пользователи, публикации, видеоролики, треки и изображения.</p>
+            <p>Найдутся пользователи, публикации, видео, треки, картинки и новости.</p>
           </div>
-        ) : totalCount === 0 && results.news.length === 0 ? (
+        ) : totalCount === 0 ? (
           <div className="card empty-card">
             <strong>По запросу «{params.get('q')}» ничего не найдено</strong>
             <p>Попробуйте другое ключевое слово.</p>
@@ -165,7 +167,7 @@ export function SearchPage() {
               </section>
             )}
 
-            {tab === 'all' && results.news.length > 0 && (
+            {(tab === 'all' || tab === 'news') && results.news.length > 0 && (
               <section className="card search-block">
                 <h3><Newspaper size={16} /> Новости ({results.news.length})</h3>
                 {results.news.map(n => (

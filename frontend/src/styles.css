@@ -21,6 +21,8 @@
   --accent-grad: linear-gradient(110deg, #ff7138, #ff443e);
   --bubble-mine: linear-gradient(125deg, #ff6a38, #ff473d);
   --bubble-other: #171a24;
+  --danger: #f87171;
+  --danger-bg: #ef44441a;
   --shadow: 0 18px 48px #00000055;
 
   font-family: var(--font-sans);
@@ -45,6 +47,8 @@ html[data-theme="light"] {
   --accent: #f04822;
   --accent-soft: #ff542d18;
   --bubble-other: #eef0f6;
+  --danger: #c81e1e;
+  --danger-bg: #ef444414;
   --shadow: 0 16px 40px #0f172a18;
 }
 
@@ -175,7 +179,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .mb-16 { margin-bottom: 16px; }
 .muted-copy { color: var(--text-muted); font-size: 13px; line-height: 1.5; margin: 0; }
 .field-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: -4px; }
-.field-error { display: block; margin-top: 6px; font-size: 11px; color: #f87171; }
+.field-error { display: block; margin-top: 6px; font-size: 11px; color: var(--danger); }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -194,7 +198,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .search-field button:not(.primary-button) { border: 0; background: none; display: inline-flex; align-items: center; }
 .empty-card { padding: 36px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text-muted); }
 .empty-card strong { color: var(--text); font-size: 16px; }
-.error-banner { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px; border: 1px solid #ef444455; background: #ef444418; color: #fca5a5; margin-bottom: 16px; font-size: 13px; }
+.error-banner { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px; border: 1px solid #ef444455; background: var(--danger-bg); color: var(--danger); margin-bottom: 16px; font-size: 13px; }
 .skeleton-stack { display: flex; flex-direction: column; gap: 14px; }
 .skeleton-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .skeleton-line { height: 14px; border-radius: 6px; background: var(--surface-3); animation: pulse 1.3s ease-in-out infinite; }
@@ -207,10 +211,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .dropzone.is-compact { padding: 12px; }
 .dropzone:hover, .dropzone.is-dragging { border-color: var(--accent); background: var(--accent-soft); }
 .dropzone-state { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
-.dropzone-state.is-done { color: #34d399; }
+.dropzone-state.is-done { color: #16a34a; }
 .media-fallback { display: flex; align-items: center; justify-content: center; background: var(--surface-3); color: var(--text-dim); font-weight: 800; letter-spacing: 2px; min-height: 160px; }
-.is-loading-img { opacity: 0.35; transition: opacity .25s ease; }
-.is-loaded { opacity: 1; transition: opacity .25s ease; }
 
 /* Home Feed */
 .composer-card { padding: 16px; margin-bottom: 18px; }
@@ -405,7 +407,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 /* Pinterest Masonry Images & Boards */
 .masonry-grid { column-count: 4; column-gap: 16px; }
-.masonry-item { break-inside: avoid; margin-bottom: 16px; overflow: hidden; display: inline-block; width: 100%; }
+.masonry-item { break-inside: avoid; margin-bottom: 16px; overflow: hidden; display: inline-block; width: 100%; transform: translateZ(0); }
 .pin-media { position: relative; cursor: pointer; overflow: hidden; background: var(--surface-3); }
 .pin-media img { width: 100%; height: auto; display: block; }
 .pin-overlay { position: absolute; inset: 0; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, #00000066, transparent 40%, #00000099); opacity: 0; transition: opacity .18s; }
@@ -603,7 +605,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .auth-switcher { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 10px; background: var(--surface-3); border: 1px solid var(--border); margin-bottom: 18px; }
 .auth-switcher button { border: 0; background: none; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .auth-switcher button[aria-selected="true"] { background: var(--accent); color: #fff; }
-.auth-alert { padding: 10px 12px; border-radius: 9px; background: #ef44441f; border: 1px solid #ef444466; color: #fca5a5; font-size: 12.5px; margin-bottom: 14px; }
+.auth-alert { padding: 10px 12px; border-radius: 9px; background: var(--danger-bg); border: 1px solid #ef444466; color: var(--danger); font-size: 12.5px; margin-bottom: 14px; }
 .register-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .register-grid .span-2 { grid-column: span 2; }
 .form-field { margin-bottom: 12px; }

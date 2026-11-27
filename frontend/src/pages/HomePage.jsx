@@ -33,21 +33,27 @@ export function HomePage() {
   const [commentInputs, setCommentInputs] = useState({})
 
   const sentinelRef = useRef(null)
+  const reqIdRef = useRef(0)
 
   const loadPosts = useCallback(async (offset = 0, append = false) => {
+    const reqId = ++reqIdRef.current
     if (offset === 0) setLoading(true)
     else setLoadingMore(true)
     setError('')
     try {
       const data = await postsApi.list({ tab, limit: 10, offset })
+      if (reqId !== reqIdRef.current) return
       const list = data || []
       setPosts(prev => (append ? [...prev, ...list] : list))
       setHasMore(list.length === 10)
     } catch (err) {
+      if (reqId !== reqIdRef.current) return
       setError(err.message || 'Не удалось загрузить ленту.')
     } finally {
-      setLoading(false)
-      setLoadingMore(false)
+      if (reqId === reqIdRef.current) {
+        setLoading(false)
+        setLoadingMore(false)
+      }
     }
   }, [tab])
 
@@ -169,7 +175,7 @@ export function HomePage() {
                 <Avatar avatarKey={user.avatarKey} avatarUrl={user.avatarUrl} name={user.displayName} size="small" online />
                 <textarea
                   rows={3}
-                  placeholder="Что нового? Поделитесь мыслью, фото, видео или ссылкой..."
+                  placeholder="Напишите пост или прикрепите фото, видео или ссылку..."
                   value={body}
                   onChange={e => setBody(e.target.value)}
                   maxLength={5000}

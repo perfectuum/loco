@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   authApi,
   getStoredRefreshToken,
@@ -50,25 +50,25 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  function applySession(session) {
+  const applySession = useCallback(session => {
     setAuthToken(session.accessToken)
     setStoredRefreshToken(session.refreshToken)
     setAccessToken(session.accessToken)
     setUser(session.user)
     return session.user
-  }
+  }, [])
 
-  async function login(loginValue, password) {
+  const login = useCallback(async (loginValue, password) => {
     const session = await authApi.login({ login: loginValue, password })
     return applySession(session)
-  }
+  }, [applySession])
 
-  async function register(payload) {
+  const register = useCallback(async payload => {
     const session = await authApi.register(payload)
     return applySession(session)
-  }
+  }, [applySession])
 
-  async function logout() {
+  const logout = useCallback(async () => {
     const rt = getStoredRefreshToken()
     try {
       await authApi.logout(rt)
@@ -78,17 +78,22 @@ export function AuthProvider({ children }) {
       setAccessToken('')
       setUser(null)
     }
-  }
+  }, [])
 
-  async function refreshProfile() {
+  const refreshProfile = useCallback(async () => {
     if (!accessToken) return null
     const fresh = await authApi.me()
     setUser(fresh)
     return fresh
-  }
+  }, [accessToken])
+
+  const value = useMemo(
+    () => ({ user, setUser, accessToken, ready, login, register, logout, refreshProfile }),
+    [user, accessToken, ready, login, register, logout, refreshProfile],
+  )
 
   return (
-    <AuthContext.Provider value={{ user, setUser, accessToken, ready, login, register, logout, refreshProfile }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { notificationsApi } from '../lib/api'
 
@@ -133,6 +133,10 @@ export function WebSocketProvider({ children }) {
     return () => {
       closedByEffect = true
       if (reconnectTimer) clearTimeout(reconnectTimer)
+      for (const tid of typingTimersRef.current.values()) {
+        clearTimeout(tid)
+      }
+      typingTimersRef.current.clear()
       if (wsRef.current) {
         wsRef.current.close()
         wsRef.current = null
@@ -163,19 +167,24 @@ export function WebSocketProvider({ children }) {
     setUnreadNotifications(0)
   }, [])
 
+  const value = useMemo(() => ({
+    connected,
+    onlineUsers,
+    typingByChat,
+    notifications,
+    unreadNotifications,
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    subscribe,
+    sendTyping,
+  }), [
+    connected, onlineUsers, typingByChat, notifications, unreadNotifications,
+    loadNotifications, markNotificationRead, markAllNotificationsRead, subscribe, sendTyping,
+  ])
+
   return (
-    <WebSocketContext.Provider value={{
-      connected,
-      onlineUsers,
-      typingByChat,
-      notifications,
-      unreadNotifications,
-      loadNotifications,
-      markNotificationRead,
-      markAllNotificationsRead,
-      subscribe,
-      sendTyping,
-    }}>
+    <WebSocketContext.Provider value={value}>
       {children}
     </WebSocketContext.Provider>
   )
