@@ -1,8 +1,8 @@
-import { House, MessageCircle, Music2, Clapperboard, Image, Newspaper, ArrowUpRight, LogIn, ChevronRight } from 'lucide-react'
-import { NavLink, Link } from 'react-router-dom'
+import { House, MessageCircle, Music2, Clapperboard, Image, Newspaper, UserRound, LogIn, LogOut, ChevronRight, ArrowUpRight } from 'lucide-react'
+import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { Brand } from './Brand'
 import { Avatar } from './Avatar'
-import { demoUser } from '../data/mockChats'
+import { useAuth } from '../context/AuthContext'
 
 export const navigation = [
   { path: '/home', label: 'Главная', icon: House },
@@ -11,35 +11,70 @@ export const navigation = [
   { path: '/video', label: 'Видео', icon: Clapperboard },
   { path: '/images', label: 'Изображения', icon: Image },
   { path: '/news', label: 'Новости', icon: Newspaper },
+  { path: '/profile', label: 'Профиль', icon: UserRound, mobileHide: true },
 ]
 
-export function Sidebar({ selectedId }) {
+export function Sidebar({ selectedChatId, unreadChats = 0 }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logout()
+    navigate('/login')
+  }
+
   return (
     <aside className="sidebar">
-      <Link to="/messages" className="brand-link" aria-label="LOCO — сообщения"><Brand /></Link>
+      <Link to="/home" className="brand-link" aria-label="LOCO — на главную"><Brand /></Link>
       <div className="sidebar-caption">ТВОЁ ПРОСТРАНСТВО</div>
       <nav className="main-nav" aria-label="Основная навигация">
-        {navigation.map(({ path, label, icon: Icon }) => (
-          <NavLink key={path} to={path === '/messages' && selectedId ? `${path}/${selectedId}` : path} title={label} className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}>
-            <Icon size={21} strokeWidth={1.65} />
+        {navigation.map(({ path, label, icon: Icon, mobileHide }) => (
+          <NavLink
+            key={path}
+            to={path === '/messages' && selectedChatId ? `${path}/${selectedChatId}` : path}
+            title={label}
+            className={({ isActive }) => `nav-item ${mobileHide ? 'desktop-only-nav' : ''} ${isActive ? 'is-active' : ''}`}
+          >
+            <Icon size={20} strokeWidth={1.7} />
             <span>{label}</span>
-            {path === '/messages' && <i className="nav-dot" />}
+            {path === '/messages' && unreadChats > 0 && (
+              <span className="nav-badge">{unreadChats > 99 ? '99+' : unreadChats}</span>
+            )}
           </NavLink>
         ))}
       </nav>
+
       <div className="sidebar-bottom">
         <div className="practice-note">
-          <span className="tiny-label"><span className="status-dot" />В РАЗРАБОТКЕ</span>
-          <strong>Всё начинается<br />с общения.</strong>
-          <span>Прототип · 15 октября 2026</span>
-          <ArrowUpRight size={24} />
+          <span className="tiny-label"><span className="status-dot" />MULTIAPP ЭКОСИСТЕМА</span>
+          <strong>Всё в одном<br />пространстве.</strong>
+          <span>Версия 1.2 · LOCO</span>
+          <ArrowUpRight size={22} />
         </div>
-        <Link to="/login" className="login-link" title="Форма входа"><LogIn size={19} /><span>Форма входа</span><ArrowUpRight size={15} /></Link>
-        <Link to="/profile" className="sidebar-profile" title="Профиль">
-          <Avatar avatarKey={demoUser.avatarKey} size="small" />
-          <span><strong>{demoUser.displayName}</strong><small>@{demoUser.username}</small></span>
-          <ChevronRight size={16} />
-        </Link>
+
+        {user ? (
+          <>
+            <button type="button" className="login-link" onClick={handleLogout} title="Выйти из аккаунта">
+              <LogOut size={18} />
+              <span>Выйти</span>
+              <ArrowUpRight size={15} />
+            </button>
+            <Link to="/profile" className="sidebar-profile" title="Открыть профиль">
+              <Avatar avatarKey={user.avatarKey} avatarUrl={user.avatarUrl} name={user.displayName} size="small" online />
+              <span>
+                <strong>{user.displayName}</strong>
+                <small>@{user.username}</small>
+              </span>
+              <ChevronRight size={16} />
+            </Link>
+          </>
+        ) : (
+          <Link to="/login" className="login-link" title="Войти или зарегистрироваться">
+            <LogIn size={18} />
+            <span>Войти / Регистрация</span>
+            <ArrowUpRight size={15} />
+          </Link>
+        )}
       </div>
     </aside>
   )
