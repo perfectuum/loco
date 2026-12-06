@@ -1,0 +1,12 @@
+{
+  "name": "loco-qa",
+  "private": true,
+  "scripts": {
+    "test:api": "node api.cjs",
+    "test:browser": "node browser.cjs",
+    "test:mobile": "node mobile.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
