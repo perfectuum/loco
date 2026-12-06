@@ -29,4 +29,6 @@ npm run dev
 
 [Клиент](frontend/) · [Сервер](backend/) · [Миграции](database/migrations/)
 
+Проверки API, браузера и мобильной вёрстки описаны в [scripts/qa](scripts/qa/).
+
 Фронтенд — [Илья Сушков](https://github.com/perfectuum). Бэкенд — [Даниил Коротаев](https://github.com/Taev1706).
