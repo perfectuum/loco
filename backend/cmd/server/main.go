@@ -73,6 +73,7 @@ func registerMediaTypes() {
 	}
 }
 
+// migrate applies pending SQL migrations in one transaction under an advisory lock.
 func migrate(ctx context.Context, db *store.Store) error {
 	tx, err := db.Pool.Begin(ctx)
 	if err != nil {
@@ -130,6 +131,7 @@ func migrate(ctx context.Context, db *store.Store) error {
 	return tx.Commit(ctx)
 }
 
+// resolveJWTSecret uses the configured key or generates an ephemeral fallback.
 func resolveJWTSecret() (string, error) {
 	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if len(secret) >= 16 {
@@ -143,6 +145,7 @@ func resolveJWTSecret() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 
+// run initializes storage and selects migration or HTTP server mode.
 func run() error {
 	registerMediaTypes()
 	if err := loadEnv(".env"); err != nil {

@@ -300,6 +300,7 @@ func (s *Store) DeletePlaylist(ctx context.Context, playlistID, ownerID string) 
 	return nil
 }
 
+// AddTrackToPlaylist checks ownership and appends a track without duplicate membership.
 func (s *Store) AddTrackToPlaylist(ctx context.Context, playlistID, ownerID, trackID string) error {
 	var ok bool
 	if err := s.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM playlists WHERE id = $1::uuid AND owner_id = $2::uuid)`, playlistID, ownerID).Scan(&ok); err != nil {
@@ -771,6 +772,7 @@ func (s *Store) DeleteBoard(ctx context.Context, boardID, ownerID string) error 
 	return nil
 }
 
+// SaveImageToBoard checks board ownership before storing the image reference.
 func (s *Store) SaveImageToBoard(ctx context.Context, boardID, ownerID, imageID string) error {
 	var ok bool
 	if err := s.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM boards WHERE id = $1::uuid AND owner_id = $2::uuid)`, boardID, ownerID).Scan(&ok); err != nil {

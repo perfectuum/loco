@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar'
 import { DropZone } from '../components/DropZone'
 import { MediaImage } from '../components/MediaImage'
 import { formatChatTime } from '../lib/formatChatTime'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 export function ProfilePage() {
   const { username } = useParams()
@@ -20,6 +21,7 @@ export function ProfilePage() {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
 
   const [editOpen, setEditOpen] = useState(false)
   const [editForm, setEditForm] = useState({ displayName: '', bio: '', avatarUrl: '', phone: '' })
@@ -64,6 +66,7 @@ export function ProfilePage() {
     setEditOpen(true)
   }
 
+  /** Keeps the profile view and shared account state in sync after an update. */
   async function saveProfile(e) {
     e.preventDefault()
     setSaving(true)
@@ -110,23 +113,38 @@ export function ProfilePage() {
       navigate('/login')
       return
     }
-    const chat = await chatsApi.startDirect(profile.id)
-    navigate(`/messages/${chat.id}`)
+    setActionError('')
+    try {
+      const chat = await chatsApi.startDirect(profile.id)
+      navigate(`/messages/${chat.id}`)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   async function openFollowsList(kind) {
     if (!profile) return
-    const list = kind === 'followers' ? await usersApi.followers(profile.id) : await usersApi.following(profile.id)
-    setFollowsModal({
-      title: kind === 'followers' ? 'Подписчики' : 'Подписки',
-      users: list || [],
-    })
+    setActionError('')
+    try {
+      const list = kind === 'followers' ? await usersApi.followers(profile.id) : await usersApi.following(profile.id)
+      setFollowsModal({
+        title: kind === 'followers' ? 'Подписчики' : 'Подписки',
+        users: list || [],
+      })
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   async function deletePost(postId) {
-    await postsApi.remove(postId)
-    setPosts(prev => prev.filter(p => p.id !== postId))
-    setProfile(prev => (prev ? { ...prev, postsCount: Math.max(0, prev.postsCount - 1) } : prev))
+    setActionError('')
+    try {
+      await postsApi.remove(postId)
+      setPosts(prev => prev.filter(p => p.id !== postId))
+      setProfile(prev => (prev ? { ...prev, postsCount: Math.max(0, prev.postsCount - 1) } : prev))
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   if (!targetIdentifier) {
@@ -227,6 +245,7 @@ export function ProfilePage() {
             </div>
           </div>
         </section>
+        <ErrorNotice message={actionError} />
 
         <h2 className="section-heading">Публикации пользователя</h2>
         {posts.length === 0 ? (

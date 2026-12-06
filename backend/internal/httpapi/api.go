@@ -50,6 +50,7 @@ func methodNotAllowed(w http.ResponseWriter, allowed string) {
 	errorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed", "Метод не поддерживается")
 }
 
+// decodeJSON bounds request size and writes a JSON error if decoding fails.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	dec := json.NewDecoder(r.Body)
@@ -213,6 +214,7 @@ func (a *API) optionalAuth(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// requireAuth rejects requests without a valid access token and sets the user context.
 func (a *API) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims, ok := a.extractClaims(r)

@@ -17,6 +17,7 @@ import { imagesApi } from '../lib/api'
 import { Avatar } from '../components/Avatar'
 import { DropZone } from '../components/DropZone'
 import { MediaImage } from '../components/MediaImage'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const PIN_CATEGORIES = ['Все', 'Архитектура', 'Автомобили', 'Игры', 'Дизайн', 'Природа']
 
@@ -32,6 +33,7 @@ export function ImagesPage() {
   const [boards, setBoards] = useState([])
   const [selectedBoard, setSelectedBoard] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [activePin, setActivePin] = useState(null)
   const [uploadModal, setUploadModal] = useState(false)
@@ -51,6 +53,7 @@ export function ImagesPage() {
 
   const loadImages = useCallback(async ({ silent = false } = {}) => {
     const reqId = ++reqIdRef.current
+    setError('')
     if (!silent) setLoading(true)
     try {
       const [imgList, boardList] = await Promise.all([
@@ -61,6 +64,8 @@ export function ImagesPage() {
       hasLoadedRef.current = true
       setPins(imgList || [])
       setBoards(boardList || [])
+    } catch (err) {
+      if (reqId === reqIdRef.current) setError(err.message || 'Не удалось загрузить изображения.')
     } finally {
       if (reqId === reqIdRef.current) setLoading(false)
     }
@@ -87,68 +92,97 @@ export function ImagesPage() {
     }
   }
 
+  /** Updates board membership and synchronizes the saved-image indicators. */
   async function toggleSaveBoard(pin, boardId) {
     if (!user) {
       navigate('/login')
       return
     }
     const already = (pin.savedBoards || []).includes(boardId)
-    if (already) {
-      await imagesApi.removeFromBoard(boardId, pin.id)
-    } else {
-      await imagesApi.saveToBoard(boardId, pin.id)
+    setError('')
+    try {
+      if (already) {
+        await imagesApi.removeFromBoard(boardId, pin.id)
+      } else {
+        await imagesApi.saveToBoard(boardId, pin.id)
+      }
+      const nextBoards = already
+        ? (pin.savedBoards || []).filter(id => id !== boardId)
+        : [...(pin.savedBoards || []), boardId]
+      const updatedPin = { ...pin, savedBoards: nextBoards }
+      setActivePin(prev => (prev?.id === pin.id ? updatedPin : prev))
+      setPins(prev => prev.map(p => (p.id === pin.id ? updatedPin : p)))
+      const freshBoards = await imagesApi.boards()
+      setBoards(freshBoards || [])
+    } catch (err) {
+      setError(err.message)
     }
-    const nextBoards = already
-      ? (pin.savedBoards || []).filter(id => id !== boardId)
-      : [...(pin.savedBoards || []), boardId]
-    const updatedPin = { ...pin, savedBoards: nextBoards }
-    setActivePin(prev => (prev?.id === pin.id ? updatedPin : prev))
-    setPins(prev => prev.map(p => (p.id === pin.id ? updatedPin : p)))
-    const freshBoards = await imagesApi.boards()
-    setBoards(freshBoards || [])
   }
 
+  /** Creates or updates a board and refreshes its local display state. */
   async function createOrRenameBoard(e) {
     e.preventDefault()
     if (!boardTitle.trim()) return
-    if (editingBoard) {
-      const updated = await imagesApi.renameBoard(editingBoard.id, { title: boardTitle.trim(), description: boardDesc.trim() })
-      setBoards(prev => prev.map(b => (b.id === updated.id ? updated : b)))
-      if (selectedBoard?.id === updated.id) setSelectedBoard(updated)
-    } else {
-      const created = await imagesApi.createBoard({ title: boardTitle.trim(), description: boardDesc.trim() })
-      setBoards(prev => [created, ...prev])
+    setError('')
+    try {
+      if (editingBoard) {
+        const updated = await imagesApi.renameBoard(editingBoard.id, { title: boardTitle.trim(), description: boardDesc.trim() })
+        setBoards(prev => prev.map(b => (b.id === updated.id ? updated : b)))
+        if (selectedBoard?.id === updated.id) setSelectedBoard(updated)
+      } else {
+        const created = await imagesApi.createBoard({ title: boardTitle.trim(), description: boardDesc.trim() })
+        setBoards(prev => [created, ...prev])
+      }
+      setBoardTitle('')
+      setBoardDesc('')
+      setEditingBoard(null)
+      setBoardModal(false)
+    } catch (err) {
+      setError(err.message)
     }
-    setBoardTitle('')
-    setBoardDesc('')
-    setEditingBoard(null)
-    setBoardModal(false)
   }
 
   async function deleteBoard(boardId) {
-    await imagesApi.deleteBoard(boardId)
-    setBoards(prev => prev.filter(b => b.id !== boardId))
-    if (selectedBoard?.id === boardId) setSelectedBoard(null)
+    setError('')
+    try {
+      await imagesApi.deleteBoard(boardId)
+      setBoards(prev => prev.filter(b => b.id !== boardId))
+      if (selectedBoard?.id === boardId) setSelectedBoard(null)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
+  /** Publishes the uploaded image and refreshes the gallery after success. */
   async function submitPin(e) {
     e.preventDefault()
     if (!pinForm.title.trim() || !pinForm.imageUrl.trim()) return
-    await imagesApi.create(pinForm)
-    setPinForm({ title: '', description: '', category: 'Дизайн', imageUrl: '' })
-    setUploadModal(false)
-    loadImages()
+    setError('')
+    try {
+      await imagesApi.create(pinForm)
+      setPinForm({ title: '', description: '', category: 'Дизайн', imageUrl: '' })
+      setUploadModal(false)
+      loadImages()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   async function deletePin(pinId) {
-    await imagesApi.remove(pinId)
-    setActivePin(null)
-    setPins(prev => prev.filter(p => p.id !== pinId))
+    setError('')
+    try {
+      await imagesApi.remove(pinId)
+      setActivePin(null)
+      setPins(prev => prev.filter(p => p.id !== pinId))
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <div className="page-scroll">
       <div className="page-container">
+        {!uploadModal && !boardModal && <ErrorNotice message={error} onRetry={() => loadImages()} />}
         <div className="page-header-row">
           <div>
             <span className="eyebrow">ПОДБОРКИ И ДОСКИ</span>
@@ -305,6 +339,7 @@ export function ImagesPage() {
               <img src={activePin.imageUrl} alt={activePin.title} />
             </div>
             <div className="pin-modal-body">
+              <ErrorNotice message={error} />
               <div className="modal-head">
                 <span className="pin-cat">{activePin.category}</span>
                 <button type="button" onClick={() => setActivePin(null)}><X size={18} /></button>
@@ -367,6 +402,7 @@ export function ImagesPage() {
               <button type="button" onClick={() => setUploadModal(false)}><X size={18} /></button>
             </div>
             <form onSubmit={submitPin} className="modal-form">
+              <ErrorNotice message={error} />
               <input className="text-input" placeholder="Название" value={pinForm.title} onChange={e => setPinForm(p => ({ ...p, title: e.target.value }))} required />
               <textarea className="text-input" rows={2} placeholder="Описание (необязательно)" value={pinForm.description} onChange={e => setPinForm(p => ({ ...p, description: e.target.value }))} />
               <select className="text-input" value={pinForm.category} onChange={e => setPinForm(p => ({ ...p, category: e.target.value }))}>
@@ -387,6 +423,7 @@ export function ImagesPage() {
               <button type="button" onClick={() => setBoardModal(false)}><X size={18} /></button>
             </div>
             <form onSubmit={createOrRenameBoard} className="modal-form">
+              <ErrorNotice message={error} />
               <input className="text-input" placeholder="Название доски (например, Дизайн)" value={boardTitle} onChange={e => setBoardTitle(e.target.value)} required />
               <textarea className="text-input" rows={2} placeholder="Описание" value={boardDesc} onChange={e => setBoardDesc(e.target.value)} />
               <button type="submit" className="primary-button">{editingBoard ? 'Сохранить' : 'Создать доску'}</button>

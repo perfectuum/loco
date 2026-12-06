@@ -35,6 +35,7 @@ export function HomePage() {
   const sentinelRef = useRef(null)
   const reqIdRef = useRef(0)
 
+  /** Loads a feed page and ignores responses superseded by a newer request. */
   const loadPosts = useCallback(async (offset = 0, append = false) => {
     const reqId = ++reqIdRef.current
     if (offset === 0) setLoading(true)
@@ -73,6 +74,7 @@ export function HomePage() {
     return () => observer.disconnect()
   }, [hasMore, loading, loadingMore, posts.length, loadPosts])
 
+  /** Publishes the composed content and clears the form only after success. */
   async function publishPost(e) {
     e.preventDefault()
     if (!user) {

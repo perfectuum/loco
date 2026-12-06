@@ -303,6 +303,7 @@ func (s *Store) ListPopularNews(ctx context.Context, limit int) ([]NewsItem, err
 	return list, rows.Err()
 }
 
+// CreateNotification persists a notification with its actor and target entity.
 func (s *Store) CreateNotification(ctx context.Context, userID, actorID, nType, entityType, entityID, message string) (Notification, error) {
 	if userID == "" || userID == actorID {
 		return Notification{}, nil
@@ -397,6 +398,7 @@ func (s *Store) MarkAllNotificationsRead(ctx context.Context, userID string) err
 	return mapDBError(err)
 }
 
+// SearchAll queries the requested content groups and returns a common result shape.
 func (s *Store) SearchAll(ctx context.Context, viewerID, query, kind string, limit int) (SearchResults, error) {
 	if limit <= 0 || limit > 30 {
 		limit = 12

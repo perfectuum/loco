@@ -32,6 +32,7 @@ type refreshRequest struct {
 	RefreshToken string `json:"refreshToken"`
 }
 
+// issueSession returns an access JWT and persists the hash of a new refresh token.
 func (a *API) issueSession(w http.ResponseWriter, r *http.Request, user store.UserPrivate) {
 	accessToken, accessExp, err := a.JWT.IssueAccessToken(user.ID, user.Username)
 	if err != nil {
@@ -63,6 +64,7 @@ func (a *API) issueSession(w http.ResponseWriter, r *http.Request, user store.Us
 	})
 }
 
+// register validates all registration fields before creating the account and session.
 func (a *API) register(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if !decodeJSON(w, r, &req) {
@@ -149,9 +151,12 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	a.issueSession(w, r, rec.User)
 }
 
+// refresh rotates a valid refresh token and issues a replacement access JWT.
 func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
-	_ = decodeJSON(w, r, &req)
+	if r.ContentLength != 0 && !decodeJSON(w, r, &req) {
+		return
+	}
 	raw := strings.TrimSpace(req.RefreshToken)
 	if raw == "" {
 		if c, err := r.Cookie("loco_refresh"); err == nil {
@@ -193,10 +198,11 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// logout revokes the supplied refresh token and expires its browser cookie.
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
-	if r.ContentLength > 0 {
-		_ = decodeJSON(w, r, &req)
+	if r.ContentLength != 0 && !decodeJSON(w, r, &req) {
+		return
 	}
 	raw := strings.TrimSpace(req.RefreshToken)
 	if raw == "" {
@@ -360,12 +366,14 @@ var allowedUploadExt = map[string]string{
 	".webm": "video",
 }
 
+// uploadFile checks the extension and detected media category before storing a random filename.
 func (a *API) uploadFile(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if err := r.ParseMultipartForm(16 << 20); err != nil {
 		errorJSON(w, http.StatusBadRequest, "upload_too_large", "Файл слишком большой или повреждён (максимум 64 МБ)")
 		return
 	}
+	defer r.MultipartForm.RemoveAll()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		errorJSON(w, http.StatusBadRequest, "missing_file", "Выберите файл для загрузки")
@@ -383,8 +391,16 @@ func (a *API) uploadFile(w http.ResponseWriter, r *http.Request) {
 	n, _ := io.ReadFull(file, head)
 	head = head[:n]
 	detected := http.DetectContentType(head)
-	if kind == "image" && !strings.HasPrefix(detected, "image/") {
-		errorJSON(w, http.StatusBadRequest, "invalid_file_content", "Файл не является корректным изображением")
+	validContent := strings.HasPrefix(detected, kind+"/")
+	if kind == "audio" && detected == "application/ogg" {
+		validContent = true
+	}
+	// M4A uses the MP4 container; its audio-specific brand is not detected by http.
+	if ext == ".m4a" && len(head) >= 12 && string(head[4:8]) == "ftyp" {
+		validContent = detected == "video/mp4" || string(head[8:12]) == "M4A " || string(head[8:12]) == "M4B "
+	}
+	if !validContent {
+		errorJSON(w, http.StatusBadRequest, "invalid_file_content", "Содержимое файла не соответствует выбранному формату")
 		return
 	}
 

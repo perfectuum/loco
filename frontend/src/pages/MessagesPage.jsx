@@ -20,6 +20,8 @@ import { useWS } from '../context/WebSocketContext'
 import { chatsApi, uploadFile, usersApi } from '../lib/api'
 import { Avatar } from '../components/Avatar'
 import { formatChatTime } from '../lib/formatChatTime'
+import { acceptsFile } from '../lib/mediaFile'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   const { chatId } = useParams()
@@ -30,6 +32,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   const [chats, setChats] = useState([])
   const [loadingChats, setLoadingChats] = useState(true)
   const [chatsError, setChatsError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
 
@@ -57,6 +60,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   const activeChatId = chatId || selectedId || chats[0]?.id || ''
   const activeChat = useMemo(() => chats.find(c => c.id === activeChatId) || null, [chats, activeChatId])
 
+  /** Refreshes dialog previews and the shared unread counter. */
   const loadChats = useCallback(async ({ silent = false } = {}) => {
     if (!user) {
       setChats([])
@@ -94,6 +98,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
       return
     }
     let active = true
+    setActionError('')
     const cached = msgCacheRef.current.get(activeChatId)
     if (cached) {
       setMessages(cached)
@@ -114,7 +119,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
           return updated
         })
       })
-      .catch(() => {})
+      .catch(err => { if (active) setActionError(err.message || 'Не удалось загрузить сообщения.') })
       .finally(() => { if (active) setLoadingMsgs(false) })
     return () => { active = false }
   }, [user, activeChatId, onUnreadTotal])
@@ -188,21 +193,27 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
 
   async function handleImageUpload(file) {
     if (!file) return
+    setActionError('')
     setUploadingImg(true)
     try {
+      if (!acceptsFile(file, 'image/*')) throw new Error('Выберите изображение для сообщения.')
       const up = await uploadFile(file)
       setAttachImg(up.url)
+    } catch (err) {
+      setActionError(err.message || 'Не удалось загрузить изображение.')
     } finally {
       setUploadingImg(false)
     }
   }
 
+  /** Creates or edits a message while retaining the draft when the request fails. */
   async function submitMessage(e) {
     e.preventDefault()
     if (!activeChatId || sending) return
     const trimmed = msgText.trim()
     if (!trimmed && !attachImg) return
     setSending(true)
+    setActionError('')
     sendTyping(activeChatId, false)
     try {
       if (editingMsg) {
@@ -221,43 +232,62 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
         setAttachImg('')
         setReplyTo(null)
       }
+    } catch (err) {
+      setActionError(err.message || 'Не удалось отправить сообщение.')
     } finally {
       setSending(false)
     }
   }
 
   async function handleDeleteMessage(msg) {
-    const deleted = await chatsApi.deleteMessage(msg.id)
-    setMessages(prev => prev.map(m => (m.id === deleted.id ? deleted : m)))
+    setActionError('')
+    try {
+      const deleted = await chatsApi.deleteMessage(msg.id)
+      setMessages(prev => prev.map(m => (m.id === deleted.id ? deleted : m)))
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   async function openNewChatModal() {
     setNewChatOpen(true)
+    setActionError('')
     try {
       const list = await usersApi.list('')
       setAllUsers((list || []).filter(u => u.id !== user?.id))
-    } catch {
+    } catch (err) {
       setAllUsers([])
+      setActionError(err.message)
     }
   }
 
   async function startDM(targetId) {
-    const chat = await chatsApi.startDirect(targetId)
-    setNewChatOpen(false)
-    await loadChats()
-    navigate(`/messages/${chat.id}`)
+    setActionError('')
+    try {
+      const chat = await chatsApi.startDirect(targetId)
+      setNewChatOpen(false)
+      await loadChats()
+      navigate(`/messages/${chat.id}`)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   async function createGroup(e) {
     e.preventDefault()
     if (!groupTitle.trim()) return
-    const chat = await chatsApi.createGroup(groupTitle.trim(), groupMembers)
-    setNewChatOpen(false)
-    setGroupTitle('')
-    setGroupMembers([])
-    setGroupMode(false)
-    await loadChats()
-    navigate(`/messages/${chat.id}`)
+    setActionError('')
+    try {
+      const chat = await chatsApi.createGroup(groupTitle.trim(), groupMembers)
+      setNewChatOpen(false)
+      setGroupTitle('')
+      setGroupMembers([])
+      setGroupMode(false)
+      await loadChats()
+      navigate(`/messages/${chat.id}`)
+    } catch (err) {
+      setActionError(err.message)
+    }
   }
 
   if (!user) {
@@ -371,6 +401,8 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
             </div>
             <span className="conversation-type">{activeChat.kind === 'group' ? <Users size={19} /> : <MessageCircle size={19} />}</span>
           </header>
+
+          {!newChatOpen && <ErrorNotice message={actionError} />}
 
           <div
             className="messages-stream"
@@ -496,6 +528,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
               <h3>{groupMode ? 'Новая группа' : 'Начать диалог'}</h3>
               <button type="button" onClick={() => setNewChatOpen(false)}><X size={18} /></button>
             </div>
+            <ErrorNotice message={actionError} />
             <div className="pill-tabs mb-12">
               <button type="button" aria-selected={!groupMode} onClick={() => setGroupMode(false)}>Личный чат</button>
               <button type="button" aria-selected={groupMode} onClick={() => setGroupMode(true)}>Создать группу</button>

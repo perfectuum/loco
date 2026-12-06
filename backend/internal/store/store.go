@@ -43,6 +43,7 @@ type UserPrivate struct {
 	BirthDate string `json:"birthDate"`
 }
 
+// Open creates a PostgreSQL pool and verifies the connection.
 func Open(ctx context.Context, url string) (*Store, error) {
 	config, err := pgxpool.ParseConfig(url)
 	if err != nil {

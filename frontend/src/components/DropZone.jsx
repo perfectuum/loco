@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { UploadCloud, CheckCircle2, Loader2 } from 'lucide-react'
 import { uploadFile } from '../lib/api'
+import { acceptsFile, readMediaDuration } from '../lib/mediaFile'
 
 export function DropZone({ accept = 'image/*', label = 'Перетащите файл сюда или нажмите', onUploaded, compact = false }) {
   const inputRef = useRef(null)
@@ -9,15 +10,18 @@ export function DropZone({ accept = 'image/*', label = 'Перетащите ф�
   const [error, setError] = useState('')
   const [doneName, setDoneName] = useState('')
 
+  /** Validates the selected file, reads media metadata, and reports a successful upload. */
   async function processFile(file) {
     if (!file) return
     setError('')
     setUploading(true)
     setDoneName('')
     try {
+      if (!acceptsFile(file, accept)) throw new Error('Выберите файл подходящего типа для этого поля.')
+      const durationSeconds = await readMediaDuration(file)
       const uploaded = await uploadFile(file)
       setDoneName(file.name)
-      onUploaded(uploaded.url, uploaded)
+      onUploaded(uploaded.url, { ...uploaded, durationSeconds })
     } catch (err) {
       setError(err.message || 'Не удалось загрузить файл')
     } finally {

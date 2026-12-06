@@ -6,6 +6,7 @@ import { usePlayer } from '../context/PlayerContext'
 import { Avatar } from '../components/Avatar'
 import { MediaImage } from '../components/MediaImage'
 import { formatDuration, formatViews } from '../lib/validation'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const SEARCH_TABS = [
   ['all', 'Все'],
@@ -17,6 +18,7 @@ const SEARCH_TABS = [
   ['news', 'Новости'],
 ]
 
+/** Coordinates content-type search and ignores superseded query responses. */
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const { playTrack } = usePlayer()
@@ -24,6 +26,7 @@ export function SearchPage() {
   const [query, setQuery] = useState(initialQ)
   const [tab, setTab] = useState('all')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [results, setResults] = useState({ users: [], posts: [], videos: [], tracks: [], images: [], news: [] })
   const reqIdRef = useRef(0)
 
@@ -33,14 +36,17 @@ export function SearchPage() {
 
   useEffect(() => {
     const q = (params.get('q') || '').trim()
+    const reqId = ++reqIdRef.current
+    setError('')
     if (!q) {
+      setLoading(false)
       setResults({ users: [], posts: [], videos: [], tracks: [], images: [], news: [] })
       return
     }
-    const reqId = ++reqIdRef.current
     setLoading(true)
     searchApi.query(q, tab)
       .then(data => { if (reqId === reqIdRef.current && data) setResults(data) })
+      .catch(err => { if (reqId === reqIdRef.current) setError(err.message || 'Не удалось выполнить поиск.') })
       .finally(() => { if (reqId === reqIdRef.current) setLoading(false) })
   }, [params, tab])
 
@@ -60,6 +66,7 @@ export function SearchPage() {
   return (
     <div className="page-scroll">
       <div className="page-container">
+        <ErrorNotice message={error} />
         <div className="page-header-row">
           <div>
             <span className="eyebrow">ЕДИНЫЙ ПОИСК</span>

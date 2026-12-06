@@ -19,6 +19,7 @@ import { usePlayer } from '../context/PlayerContext'
 import { musicApi } from '../lib/api'
 import { formatDuration } from '../lib/validation'
 import { DropZone } from '../components/DropZone'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 export function MusicPage() {
   const { user } = useAuth()
@@ -39,6 +40,7 @@ export function MusicPage() {
   const [playlists, setPlaylists] = useState([])
   const [selectedPlaylistId, setSelectedPlaylistId] = useState('')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [playlistModal, setPlaylistModal] = useState(false)
   const [newPlaylistTitle, setNewPlaylistTitle] = useState('')
@@ -57,6 +59,7 @@ export function MusicPage() {
 
   const loadData = useCallback(async ({ silent = false } = {}) => {
     const reqId = ++reqIdRef.current
+    setError('')
     if (!silent) setLoading(true)
     try {
       const [list, pls] = await Promise.all([
@@ -74,6 +77,8 @@ export function MusicPage() {
       if ((pls || []).length > 0) {
         setSelectedPlaylistId(prev => prev || pls[0].id)
       }
+    } catch (err) {
+      if (reqId === reqIdRef.current) setError(err.message || 'Не удалось загрузить музыку.')
     } finally {
       if (reqId === reqIdRef.current) setLoading(false)
     }
@@ -108,43 +113,70 @@ export function MusicPage() {
     }
   }
 
+  /** Adds a playlist to the local view after the server confirms creation. */
   async function createPlaylist(e) {
     e.preventDefault()
     if (!newPlaylistTitle.trim()) return
-    const created = await musicApi.createPlaylist({ title: newPlaylistTitle.trim(), description: newPlaylistDesc.trim() })
-    setPlaylists(prev => [created, ...prev])
-    setSelectedPlaylistId(created.id)
-    setNewPlaylistTitle('')
-    setNewPlaylistDesc('')
-    setPlaylistModal(false)
+    setError('')
+    try {
+      const created = await musicApi.createPlaylist({ title: newPlaylistTitle.trim(), description: newPlaylistDesc.trim() })
+      setPlaylists(prev => [created, ...prev])
+      setSelectedPlaylistId(created.id)
+      setNewPlaylistTitle('')
+      setNewPlaylistDesc('')
+      setPlaylistModal(false)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   async function deletePlaylist(plId) {
-    await musicApi.deletePlaylist(plId)
-    setPlaylists(prev => prev.filter(p => p.id !== plId))
-    if (selectedPlaylistId === plId) setSelectedPlaylistId('')
+    setError('')
+    try {
+      await musicApi.deletePlaylist(plId)
+      setPlaylists(prev => prev.filter(p => p.id !== plId))
+      if (selectedPlaylistId === plId) setSelectedPlaylistId('')
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   async function addTrackToPl(plId, trackId) {
-    await musicApi.addTrackToPlaylist(plId, trackId)
-    setAddMenuTrackId('')
-    const pls = await musicApi.playlists()
-    setPlaylists(pls || [])
+    setError('')
+    try {
+      await musicApi.addTrackToPlaylist(plId, trackId)
+      setAddMenuTrackId('')
+      const pls = await musicApi.playlists()
+      setPlaylists(pls || [])
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   async function removeTrackFromPl(plId, trackId) {
-    await musicApi.removeTrackFromPlaylist(plId, trackId)
-    const pls = await musicApi.playlists()
-    setPlaylists(pls || [])
+    setError('')
+    try {
+      await musicApi.removeTrackFromPlaylist(plId, trackId)
+      const pls = await musicApi.playlists()
+      setPlaylists(pls || [])
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
+  /** Publishes the uploaded audio and refreshes the catalog after success. */
   async function submitNewTrack(e) {
     e.preventDefault()
     if (!trackForm.title.trim() || !trackForm.artist.trim() || !trackForm.audioUrl.trim()) return
-    await musicApi.createTrack(trackForm)
-    setTrackForm({ title: '', artist: '', coverUrl: '', audioUrl: '', durationSeconds: 180 })
-    setUploadModal(false)
-    loadData()
+    setError('')
+    try {
+      await musicApi.createTrack(trackForm)
+      setTrackForm({ title: '', artist: '', coverUrl: '', audioUrl: '', durationSeconds: 180 })
+      setUploadModal(false)
+      loadData()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const activePlaylist = playlists.find(p => p.id === selectedPlaylistId) || playlists[0] || null
@@ -152,6 +184,7 @@ export function MusicPage() {
   return (
     <div className="page-scroll">
       <div className="page-container">
+        {!playlistModal && !uploadModal && <ErrorNotice message={error} onRetry={() => loadData()} />}
         <div className="page-header-row">
           <div>
             <span className="eyebrow">АУДИОСЕРВИС LOCO</span>
@@ -333,6 +366,7 @@ export function MusicPage() {
               <button type="button" onClick={() => setPlaylistModal(false)}><X size={18} /></button>
             </div>
             <form onSubmit={createPlaylist} className="modal-form">
+              <ErrorNotice message={error} />
               <input className="text-input" placeholder="Название плейлиста" value={newPlaylistTitle} onChange={e => setNewPlaylistTitle(e.target.value)} required />
               <textarea className="text-input" rows={3} placeholder="Описание (необязательно)" value={newPlaylistDesc} onChange={e => setNewPlaylistDesc(e.target.value)} />
               <button type="submit" className="primary-button">Создать плейлист</button>
@@ -349,9 +383,10 @@ export function MusicPage() {
               <button type="button" onClick={() => setUploadModal(false)}><X size={18} /></button>
             </div>
             <form onSubmit={submitNewTrack} className="modal-form">
+              <ErrorNotice message={error} />
               <input className="text-input" placeholder="Название трека" value={trackForm.title} onChange={e => setTrackForm(p => ({ ...p, title: e.target.value }))} required />
               <input className="text-input" placeholder="Исполнитель" value={trackForm.artist} onChange={e => setTrackForm(p => ({ ...p, artist: e.target.value }))} required />
-              <DropZone accept="audio/*" label="Перетащите аудиофайл (MP3, WAV, OGG)" onUploaded={url => setTrackForm(p => ({ ...p, audioUrl: url }))} compact />
+              <DropZone accept="audio/*" label="Перетащите аудиофайл (MP3, WAV, OGG)" onUploaded={(url, media) => setTrackForm(p => ({ ...p, audioUrl: url, durationSeconds: media.durationSeconds }))} compact />
               <DropZone accept="image/*" label="Обложка трека (необязательно)" onUploaded={url => setTrackForm(p => ({ ...p, coverUrl: url }))} compact />
               <button type="submit" className="primary-button" disabled={!trackForm.audioUrl}>Опубликовать трек</button>
             </form>

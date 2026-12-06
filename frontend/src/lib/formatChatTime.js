@@ -1,6 +1,7 @@
 const timeZone = 'Europe/Moscow'
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
 
+/** Formats message dates using Moscow day boundaries. */
 export function formatChatTime(value, now = new Date()) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
