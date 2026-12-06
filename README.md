@@ -6,7 +6,7 @@
 
 ## Запуск
 
-**Windows.** Распакуйте [архив](https://github.com/perfectuum/loco/releases/download/v1.2.0/LOCO_Windows_x64.zip), запустите `START.cmd` и откройте [localhost:8080](http://127.0.0.1:8080). Для остановки есть `STOP.cmd`.
+**Windows.** Распакуйте [архив](https://github.com/perfectuum/loco/releases/latest/download/LOCO_Windows_x64.zip), запустите `START.cmd` и откройте [localhost:8080](http://127.0.0.1:8080). Для остановки есть `STOP.cmd`.
 
 **Docker.** Из корня проекта запустите `docker compose up --build`. Адрес тот же.
 

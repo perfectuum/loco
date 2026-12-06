@@ -49,12 +49,11 @@ func (h *Hub) Register(client *Client) {
 	wasOffline := len(set) == 0
 	set[client] = struct{}{}
 	onlineList := h.onlineIDsLocked()
-	h.mu.Unlock()
-
-	h.sendToClient(client, Event{
+	h.sendToClientLocked(client, Event{
 		Type: "presence:init",
 		Data: map[string]any{"onlineUsers": onlineList},
 	})
+	h.mu.Unlock()
 	if wasOffline {
 		h.BroadcastAll(Event{
 			Type: "presence",
@@ -117,7 +116,7 @@ func (h *Hub) SendToUsers(userIDs []string, event Event) {
 		return
 	}
 	h.mu.RLock()
-	var targets []*Client
+	defer h.mu.RUnlock()
 	seen := make(map[string]struct{}, len(userIDs))
 	for _, uid := range userIDs {
 		if _, dup := seen[uid]; dup {
@@ -125,16 +124,11 @@ func (h *Hub) SendToUsers(userIDs []string, event Event) {
 		}
 		seen[uid] = struct{}{}
 		for c := range h.clients[uid] {
-			targets = append(targets, c)
-		}
-	}
-	h.mu.RUnlock()
-
-	for _, c := range targets {
-		select {
-		case c.Send <- payload:
-		default:
-			slog.Warn("dropping ws message for slow client", "userId", c.UserID)
+			select {
+			case c.Send <- payload:
+			default:
+				slog.Warn("dropping ws message for slow client", "userId", c.UserID)
+			}
 		}
 	}
 }
@@ -145,23 +139,19 @@ func (h *Hub) BroadcastAll(event Event) {
 		return
 	}
 	h.mu.RLock()
-	var targets []*Client
+	defer h.mu.RUnlock()
 	for _, set := range h.clients {
 		for c := range set {
-			targets = append(targets, c)
-		}
-	}
-	h.mu.RUnlock()
-
-	for _, c := range targets {
-		select {
-		case c.Send <- payload:
-		default:
+			select {
+			case c.Send <- payload:
+			default:
+			}
 		}
 	}
 }
 
-func (h *Hub) sendToClient(c *Client, event Event) {
+// The caller holds h.mu so Unregister cannot close the send channel.
+func (h *Hub) sendToClientLocked(c *Client, event Event) {
 	payload, err := json.Marshal(event)
 	if err != nil {
 		return

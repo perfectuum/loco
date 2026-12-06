@@ -2,6 +2,7 @@ package ws
 
 import (
 	"encoding/json"
+	"sync"
 	"testing"
 	"time"
 )
@@ -42,5 +43,22 @@ func TestHubPresenceAndTargetedDelivery(t *testing.T) {
 	hub.Unregister(c1)
 	if hub.IsOnline("u1") {
 		t.Fatal("expected u1 offline after unregister")
+	}
+}
+
+func TestHubConcurrentDeliveryAndDisconnect(t *testing.T) {
+	hub := NewHub()
+	for range 200 {
+		client := &Client{UserID: "u1", Hub: hub, Send: make(chan []byte, 8)}
+		hub.Register(client)
+		event := Event{Type: "test"}
+		var tasks sync.WaitGroup
+		tasks.Go(func() { hub.SendToUsers([]string{client.UserID}, event) })
+		tasks.Go(func() { hub.BroadcastAll(event) })
+		tasks.Go(func() { hub.Unregister(client) })
+		tasks.Wait()
+		if hub.IsOnline(client.UserID) {
+			t.Fatal("client still registered")
+		}
 	}
 }

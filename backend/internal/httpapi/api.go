@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -135,8 +136,8 @@ func (a *API) Handler(frontend string) http.Handler {
 	if uploadsDir == "" {
 		uploadsDir = filepath.Join(".runtime", "uploads")
 	}
-	mux.Handle("/media/", http.StripPrefix("/media/", http.FileServer(http.Dir(mediaDir))))
-	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(uploadsDir))))
+	mux.Handle("/media/", http.StripPrefix("/media/", http.FileServer(filesOnly{http.Dir(mediaDir)})))
+	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(filesOnly{http.Dir(uploadsDir)})))
 	mux.Handle("/", spa(frontend))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -273,6 +274,27 @@ func (a *API) notifyUser(ctx context.Context, targetUserID, actorID, nType, enti
 	if a.Hub != nil {
 		a.Hub.SendToUsers([]string{targetUserID}, ws.Event{Type: "notification:new", Data: notif})
 	}
+}
+
+type filesOnly struct {
+	http.FileSystem
+}
+
+func (f filesOnly) Open(name string) (http.File, error) {
+	file, err := f.FileSystem.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+		return nil, err
+	}
+	if info.IsDir() {
+		_ = file.Close()
+		return nil, fs.ErrNotExist
+	}
+	return file, nil
 }
 
 func spa(root string) http.Handler {

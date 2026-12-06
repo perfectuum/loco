@@ -10,9 +10,9 @@ export function PlayerProvider({ children }) {
   const { user } = useAuth()
   const audioRef = useRef(null)
 
-  const [queue, setQueue] = useState([])
-  const [currentIndex, setCurrentIndex] = useState(-1)
-  const [isPlaying, setIsPlaying] = useState(false)
+  const [{ queue, currentIndex, isPlaying }, setPlayback] = useState({
+    queue: [], currentIndex: -1, isPlaying: false,
+  })
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolumeState] = useState(0.75)
@@ -29,7 +29,18 @@ export function PlayerProvider({ children }) {
 
   useEffect(() => {
     const el = audioRef.current
-    if (!el || !currentTrack) return
+    if (!el) return
+    if (!currentTrack) {
+      el.pause()
+      if (el.hasAttribute('src')) {
+        el.removeAttribute('src')
+        el.removeAttribute('data-track-id')
+        el.load()
+      }
+      setCurrentTime(0)
+      setDuration(0)
+      return
+    }
     if (el.getAttribute('data-track-id') !== currentTrack.id) {
       el.setAttribute('data-track-id', currentTrack.id)
       el.src = currentTrack.audioUrl
@@ -48,36 +59,29 @@ export function PlayerProvider({ children }) {
     if (!track) return
     if (Array.isArray(nextQueue) && nextQueue.length > 0) {
       const idx = nextQueue.findIndex(item => item.id === track.id)
-      setQueue(nextQueue)
-      setCurrentIndex(idx >= 0 ? idx : 0)
+      setPlayback({ queue: nextQueue, currentIndex: idx >= 0 ? idx : 0, isPlaying: true })
     } else {
-      setQueue(prev => {
-        const idx = prev.findIndex(item => item.id === track.id)
+      setPlayback(prev => {
+        const idx = prev.queue.findIndex(item => item.id === track.id)
         if (idx >= 0) {
-          setCurrentIndex(idx)
-          return prev
+          return { ...prev, currentIndex: idx, isPlaying: true }
         }
-        const updated = [track, ...prev]
-        setCurrentIndex(0)
-        return updated
+        return { queue: [track, ...prev.queue], currentIndex: 0, isPlaying: true }
       })
     }
-    setIsPlaying(true)
     if (user) {
       musicApi.recordPlay(track.id).catch(() => {})
     }
   }, [user])
 
   const togglePlay = useCallback(() => {
-    if (!currentTrack) return
-    setIsPlaying(prev => !prev)
-  }, [currentTrack])
+    setPlayback(prev => prev.currentIndex < 0 ? prev : { ...prev, isPlaying: !prev.isPlaying })
+  }, [])
 
   const next = useCallback(() => {
     if (queue.length === 0) return
     const nextIdx = (currentIndex + 1) % queue.length
-    setCurrentIndex(nextIdx)
-    setIsPlaying(true)
+    setPlayback(prev => ({ ...prev, currentIndex: nextIdx, isPlaying: true }))
     if (user && queue[nextIdx]) {
       musicApi.recordPlay(queue[nextIdx].id).catch(() => {})
     }
@@ -92,8 +96,7 @@ export function PlayerProvider({ children }) {
       return
     }
     const prevIdx = (currentIndex - 1 + queue.length) % queue.length
-    setCurrentIndex(prevIdx)
-    setIsPlaying(true)
+    setPlayback(prev => ({ ...prev, currentIndex: prevIdx, isPlaying: true }))
     if (user && queue[prevIdx]) {
       musicApi.recordPlay(queue[prevIdx].id).catch(() => {})
     }
@@ -118,30 +121,29 @@ export function PlayerProvider({ children }) {
 
   const addToQueue = useCallback(track => {
     if (!track) return
-    setQueue(prev => {
-      if (prev.some(item => item.id === track.id)) return prev
-      if (prev.length === 0) setCurrentIndex(0)
-      return [...prev, track]
+    setPlayback(prev => {
+      if (prev.queue.some(item => item.id === track.id)) return prev
+      return { ...prev, queue: [...prev.queue, track], currentIndex: Math.max(0, prev.currentIndex) }
     })
   }, [])
 
   const removeFromQueue = useCallback(idx => {
-    setQueue(prev => {
-      const nextQueue = prev.filter((_, i) => i !== idx)
+    setPlayback(prev => {
+      if (idx < 0 || idx >= prev.queue.length) return prev
+      const nextQueue = prev.queue.filter((_, i) => i !== idx)
       if (nextQueue.length === 0) {
-        setCurrentIndex(-1)
-        setIsPlaying(false)
-      } else if (idx < currentIndex) {
-        setCurrentIndex(c => Math.max(0, c - 1))
-      } else if (idx === currentIndex) {
-        setCurrentIndex(c => Math.min(c, nextQueue.length - 1))
+        return { queue: [], currentIndex: -1, isPlaying: false }
       }
-      return nextQueue
+      const nextIndex = idx < prev.currentIndex ? prev.currentIndex - 1 : prev.currentIndex
+      return { ...prev, queue: nextQueue, currentIndex: Math.min(nextIndex, nextQueue.length - 1) }
     })
-  }, [currentIndex])
+  }, [])
 
   const updateTrackInQueue = useCallback((trackId, patch) => {
-    setQueue(prev => prev.map(item => (item.id === trackId ? { ...item, ...patch } : item)))
+    setPlayback(prev => ({
+      ...prev,
+      queue: prev.queue.map(item => (item.id === trackId ? { ...item, ...patch } : item)),
+    }))
   }, [])
 
   const openMiniVideo = useCallback((video, startTime = 0) => setMiniVideo({ video, startTime }), [])

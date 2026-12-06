@@ -25,7 +25,7 @@ import { Avatar } from '../components/Avatar'
 import { DropZone } from '../components/DropZone'
 import { MediaImage } from '../components/MediaImage'
 import { formatChatTime } from '../lib/formatChatTime'
-import { formatDuration, formatViews } from '../lib/validation'
+import { countLabel, formatDuration, formatViews } from '../lib/validation'
 import { ErrorNotice } from '../components/ErrorNotice'
 
 const VIDEO_CATEGORIES = ['Все', 'Технологии', 'Игры', 'Разработка', 'Путешествия', 'Дизайн', 'Музыка']
@@ -360,7 +360,7 @@ export function VideoPage() {
                     </Link>
                     <div>
                       <Link to={`/profile/${video.author.username}`}><strong>{video.author.displayName}</strong></Link>
-                      <small>{video.author.followersCount} подписчиков</small>
+                      <small>{video.author.followersCount} {countLabel(video.author.followersCount, 'подписчик', 'подписчика', 'подписчиков')}</small>
                     </div>
                     {user?.id !== video.author.id && (
                       <button type="button" className={`mini-follow-btn ${video.author.isFollowing ? 'is-following' : ''}`} onClick={toggleSubscribe}>

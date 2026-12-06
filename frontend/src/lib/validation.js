@@ -79,6 +79,15 @@ export function formatDuration(seconds) {
   return `${mins}:${String(secs).padStart(2, '0')}`
 }
 
+const russianCount = new Intl.PluralRules('ru')
+
+export function countLabel(count, one, few, many) {
+  const form = russianCount.select(count)
+  if (form === 'one') return one
+  if (form === 'few') return few
+  return many
+}
+
 export function formatViews(count) {
   const n = Number(count) || 0
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`

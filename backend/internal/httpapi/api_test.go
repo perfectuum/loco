@@ -77,3 +77,30 @@ func TestSPAAndMissingAssets(t *testing.T) {
 		t.Fatalf("missing asset returned %d", response.Code)
 	}
 }
+
+func TestMediaOnlyServesFiles(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "demo"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "demo", "track.mp3"), []byte("0123456789"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	handler := (&API{MediaDir: root, UploadsDir: root}).Handler(t.TempDir())
+	for _, path := range []string{"/media/", "/media/demo/", "/uploads/", "/uploads/demo/"} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != http.StatusNotFound {
+			t.Errorf("%s returned %d, want 404", path, response.Code)
+		}
+	}
+	for _, path := range []string{"/media/demo/track.mp3", "/uploads/demo/track.mp3"} {
+		response := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Range", "bytes=2-4")
+		handler.ServeHTTP(response, req)
+		if response.Code != http.StatusPartialContent || response.Body.String() != "234" {
+			t.Errorf("%s: status = %d, body = %q", path, response.Code, response.Body)
+		}
+	}
+}
