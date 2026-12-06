@@ -119,7 +119,7 @@ export function SearchPage() {
               <section className="card search-block">
                 <h3><FileText size={16} /> Посты ({results.posts.length})</h3>
                 {results.posts.map(p => (
-                  <Link key={p.id} to="/home" className="search-list-row">
+                  <Link key={p.id} to="/home" className="search-list-row search-post-row">
                     <strong>{p.author.displayName}:</strong>
                     <span>{p.body || 'Медиапубликация'}</span>
                   </Link>

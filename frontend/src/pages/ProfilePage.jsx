@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar'
 import { DropZone } from '../components/DropZone'
 import { MediaImage } from '../components/MediaImage'
 import { formatChatTime } from '../lib/formatChatTime'
+import { countLabel } from '../lib/validation'
 import { ErrorNotice } from '../components/ErrorNotice'
 
 export function ProfilePage() {
@@ -232,15 +233,15 @@ export function ProfilePage() {
             <div className="profile-stats-row">
               <button type="button" onClick={() => openFollowsList('followers')}>
                 <strong>{profile.followersCount}</strong>
-                <span>подписчиков</span>
+                <span>{countLabel(profile.followersCount, 'подписчик', 'подписчика', 'подписчиков')}</span>
               </button>
               <button type="button" onClick={() => openFollowsList('following')}>
                 <strong>{profile.followingCount}</strong>
-                <span>подписок</span>
+                <span>{countLabel(profile.followingCount, 'подписка', 'подписки', 'подписок')}</span>
               </button>
               <div>
                 <strong>{posts.length}</strong>
-                <span>публикаций</span>
+                <span>{countLabel(posts.length, 'публикация', 'публикации', 'публикаций')}</span>
               </div>
             </div>
           </div>

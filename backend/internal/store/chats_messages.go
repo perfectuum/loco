@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -276,7 +277,7 @@ func (s *Store) ListMessages(ctx context.Context, chatID, userID string, limit i
 		LEFT JOIN messages rm ON rm.id = m.reply_to_id
 		LEFT JOIN users ru ON ru.id = rm.sender_id
 		WHERE m.chat_id = $1::uuid
-		ORDER BY m.created_at ASC, m.id ASC
+		ORDER BY m.created_at DESC, m.id DESC
 		LIMIT $2`, chatID, limit)
 	if err != nil {
 		return nil, mapDBError(err)
@@ -308,6 +309,7 @@ func (s *Store) ListMessages(ctx context.Context, chatID, userID string, limit i
 		}
 		list = append(list, msg)
 	}
+	slices.Reverse(list)
 	return list, rows.Err()
 }
 

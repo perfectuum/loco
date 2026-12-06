@@ -107,6 +107,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .global-search { @apply flex items-center flex-1; gap: 9px; max-width: 520px; height: 38px; padding: 0 6px 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-3); color: var(--text-muted); }
 .global-search:focus-within { border-color: #ff542d77; }
 .global-search input { @apply flex-1 min-w-0; border: 0; background: none; font-size: 12.5px; color: var(--text); outline: none; }
+.global-search input::-webkit-search-cancel-button { display: none; }
 .icon-clear { @apply inline-flex; border: 0; background: none; color: var(--text-dim); padding: 3px; }
 .search-go { border: 0; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 7px; }
 .search-go:hover { background: var(--accent); color: #fff; }
@@ -472,7 +473,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .news-card-body { @apply flex flex-col flex-1; padding: 15px; gap: 7px; }
 .news-card-body h3 { margin: 0; font-size: 16px; line-height: 1.35; }
 .news-card-body p { margin: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
-.news-modal-cover { @apply w-full object-cover; max-height: 320px; border-radius: 11px; margin-bottom: 14px; }
+.news-modal-cover { @apply w-full object-contain; max-height: 320px; border-radius: 11px; margin-bottom: 14px; }
 .news-modal h2 { margin: 0 0 10px; font-size: 24px; line-height: 1.25; }
 .news-lead { font-size: 15px; font-weight: 600; line-height: 1.55; margin: 0 0 14px; }
 .news-content p { font-size: 14px; line-height: 1.7; color: var(--text-muted); margin: 0 0 12px; }
@@ -500,6 +501,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .search-users-grid { @apply grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .search-list-row { @apply flex justify-between; gap: 10px; padding: 9px 11px; border-radius: 9px; background: var(--surface-3); font-size: 13px; }
 .search-list-row:hover { background: var(--surface-hover); }
+.search-post-row { @apply justify-start flex-wrap; row-gap: 3px; overflow-wrap: anywhere; }
 .search-images-row { @apply grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .search-img-tile { @apply flex flex-col; gap: 6px; font-size: 12px; }
 .search-img-tile img { @apply w-full object-cover; aspect-ratio: 1/1; border-radius: 9px; }

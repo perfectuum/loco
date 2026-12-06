@@ -14,9 +14,6 @@ import (
 var wsUpgrader = websocket.Upgrader{
 	ReadBufferSize:  4096,
 	WriteBufferSize: 4096,
-	CheckOrigin: func(r *http.Request) bool {
-		return true
-	},
 }
 
 func (a *API) handleChats(w http.ResponseWriter, r *http.Request) {

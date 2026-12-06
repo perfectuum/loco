@@ -1,8 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { notificationsApi } from '../lib/api'
+import { notificationsApi, refreshSession } from '../lib/api'
 
 const WebSocketContext = createContext(null)
+
+function needsRefresh(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { exp } = JSON.parse(atob(payload))
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + 5000
+  } catch {
+    return false
+  }
+}
 
 /** Manages real-time WebSocket connection, online presence, typing states, and live notifications. */
 export function WebSocketProvider({ children }) {
@@ -51,6 +61,24 @@ export function WebSocketProvider({ children }) {
     let closedByEffect = false
     let reconnectTimer = null
 
+    function scheduleReconnect() {
+      if (!closedByEffect) reconnectTimer = window.setTimeout(reconnect, 2500)
+    }
+
+    async function reconnect() {
+      if (closedByEffect) return
+      if (!needsRefresh(accessToken)) {
+        connect()
+        return
+      }
+      try {
+        // The auth provider receives the refreshed session and starts a new connection.
+        await refreshSession()
+      } catch {
+        scheduleReconnect()
+      }
+    }
+
     function connect() {
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
       const url = `${proto}//${window.location.host}/ws?token=${encodeURIComponent(accessToken)}`
@@ -64,7 +92,7 @@ export function WebSocketProvider({ children }) {
       socket.onclose = () => {
         if (closedByEffect) return
         setConnected(false)
-        reconnectTimer = window.setTimeout(connect, 2500)
+        scheduleReconnect()
       }
 
       socket.onmessage = event => {
