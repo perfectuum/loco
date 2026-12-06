@@ -26,9 +26,11 @@ import { DropZone } from '../components/DropZone'
 import { MediaImage } from '../components/MediaImage'
 import { formatChatTime } from '../lib/formatChatTime'
 import { formatDuration, formatViews } from '../lib/validation'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const VIDEO_CATEGORIES = ['Все', 'Технологии', 'Игры', 'Разработка', 'Путешествия', 'Дизайн', 'Музыка']
 
+/** Connects playback, seeking, volume, and fullscreen controls to one video element. */
 function CustomVideoPlayer({ src, poster, onMinimize }) {
   const wrapRef = useRef(null)
   const videoRef = useRef(null)
@@ -41,6 +43,7 @@ function CustomVideoPlayer({ src, poster, onMinimize }) {
   useEffect(() => {
     setPlaying(false)
     setCur(0)
+    if (videoRef.current) videoRef.current.volume = vol
   }, [src])
 
   function togglePlay() {
@@ -76,7 +79,7 @@ function CustomVideoPlayer({ src, poster, onMinimize }) {
         onEnded={() => setPlaying(false)}
       />
       <div className="vp-controls">
-        <button type="button" onClick={togglePlay} aria-label={playing ? 'Пауза' : 'Воспроизвести'}>
+        <button type="button" className="vp-play" onClick={togglePlay} aria-label={playing ? 'Пауза' : 'Воспроизвести'}>
           {playing ? <Pause size={18} /> : <Play size={18} />}
         </button>
         <time>{formatDuration(cur)} / {formatDuration(dur)}</time>
@@ -96,6 +99,7 @@ function CustomVideoPlayer({ src, poster, onMinimize }) {
         />
         <button
           type="button"
+          className="vp-mute"
           onClick={() => {
             const nextMuted = !muted
             setMuted(nextMuted)
@@ -124,11 +128,11 @@ function CustomVideoPlayer({ src, poster, onMinimize }) {
           className="vp-vol"
         />
         {onMinimize && (
-          <button type="button" onClick={() => onMinimize(cur)} title="Открыть в мини-плеере" aria-label="Мини-плеер">
+          <button type="button" className="vp-mini" onClick={() => onMinimize(cur)} title="Открыть в мини-плеере" aria-label="Мини-плеер">
             <PictureInPicture2 size={17} />
           </button>
         )}
-        <button type="button" onClick={toggleFullscreen} title="Полноэкранный режим" aria-label="Полный экран">
+        <button type="button" className="vp-full" onClick={toggleFullscreen} title="Полноэкранный режим" aria-label="Полный экран">
           <Maximize size={17} />
         </button>
       </div>
@@ -148,6 +152,7 @@ export function VideoPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [historyMode, setHistoryMode] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [publishOpen, setPublishOpen] = useState(false)
   const [form, setForm] = useState({ title: '', description: '', category: 'Технологии', videoUrl: '', thumbnailUrl: '', durationSeconds: 8 })
@@ -166,12 +171,15 @@ export function VideoPage() {
 
   const loadCatalog = useCallback(async ({ silent = false } = {}) => {
     const reqId = ++catalogReqRef.current
+    setError('')
     if (!silent) setLoading(true)
     try {
       const list = await videosApi.list({ q: debouncedSearch, category, history: historyMode })
       if (reqId !== catalogReqRef.current) return
       hasLoadedCatalogRef.current = true
       setVideos(list || [])
+    } catch (err) {
+      if (reqId === catalogReqRef.current) setError(err.message || 'Не удалось загрузить видео.')
     } finally {
       if (reqId === catalogReqRef.current) setLoading(false)
     }
@@ -189,6 +197,8 @@ export function VideoPage() {
     watchScrollRef.current?.scrollTo({ top: 0 })
     let active = true
     setLoading(true)
+    setError('')
+    setDetail(null)
     videosApi.get(videoId)
       .then(data => {
         if (!active) return
@@ -201,19 +211,24 @@ export function VideoPage() {
           })
           .catch(() => {})
       })
+      .catch(err => { if (active) setError(err.message || 'Не удалось открыть видео.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [videoId])
 
+  /** Publishes uploaded video metadata and keeps the form available on failure. */
   async function publishVideo(e) {
     e.preventDefault()
     if (!form.title.trim() || !form.videoUrl.trim()) return
     setPublishing(true)
+    setError('')
     try {
       const created = await videosApi.create(form)
       setPublishOpen(false)
       setForm({ title: '', description: '', category: 'Технологии', videoUrl: '', thumbnailUrl: '', durationSeconds: 8 })
       navigate(`/video/${created.id}`)
+    } catch (err) {
+      setError(err.message || 'Не удалось опубликовать видео.')
     } finally {
       setPublishing(false)
     }
@@ -234,8 +249,9 @@ export function VideoPage() {
     try {
       if (nextLiked) await videosApi.like(v.id)
       else await videosApi.unlike(v.id)
-    } catch {
-      return
+    } catch (err) {
+      setDetail(prev => ({ ...prev, video: { ...prev.video, isLiked: v.isLiked, likesCount: v.likesCount } }))
+      setError(err.message)
     }
   }
 
@@ -257,8 +273,9 @@ export function VideoPage() {
     try {
       if (next) await usersApi.follow(author.id)
       else await usersApi.unfollow(author.id)
-    } catch {
-      return
+    } catch (err) {
+      setDetail(prev => ({ ...prev, video: { ...prev.video, author } }))
+      setError(err.message)
     }
   }
 
@@ -270,19 +287,37 @@ export function VideoPage() {
     }
     const trimmed = commentBody.trim()
     if (!trimmed || !detail?.video) return
-    const created = await videosApi.addComment(detail.video.id, trimmed)
-    setDetail(prev => ({ ...prev, comments: [...(prev.comments || []), created] }))
-    setCommentBody('')
+    setError('')
+    try {
+      const created = await videosApi.addComment(detail.video.id, trimmed)
+      setDetail(prev => ({ ...prev, comments: [...(prev.comments || []), created] }))
+      setCommentBody('')
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   async function deleteCurrentVideo() {
     if (!detail?.video) return
-    await videosApi.remove(detail.video.id)
-    navigate('/video')
+    setError('')
+    try {
+      await videosApi.remove(detail.video.id)
+      navigate('/video')
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   if (videoId) {
-    if (loading || !detail?.video) {
+    if (!loading && !detail?.video) {
+      return (
+        <div className="page-scroll"><div className="page-container">
+          <Link to="/video" className="back-link mb-12"><ArrowLeft size={16} /> Назад к каталогу видео</Link>
+          <ErrorNotice message={error || 'Видео не найдено.'} />
+        </div></div>
+      )
+    }
+    if (loading) {
       return (
         <div className="page-scroll">
           <div className="page-container">
@@ -296,6 +331,7 @@ export function VideoPage() {
       <div className="page-scroll" ref={watchScrollRef}>
         <div className="page-container">
           <Link to="/video" className="back-link mb-12"><ArrowLeft size={16} /> Назад к каталогу видео</Link>
+          <ErrorNotice message={error} />
           <div className="video-watch-layout">
             <div className="video-main-col">
               <CustomVideoPlayer
@@ -404,6 +440,7 @@ export function VideoPage() {
   return (
     <div className="page-scroll">
       <div className="page-container">
+        {!publishOpen && <ErrorNotice message={error} onRetry={() => loadCatalog()} />}
         <div className="page-header-row">
           <div>
             <span className="eyebrow">ВИДЕОПЛАТФОРМА</span>
@@ -480,12 +517,13 @@ export function VideoPage() {
               <button type="button" onClick={() => setPublishOpen(false)}><X size={18} /></button>
             </div>
             <form onSubmit={publishVideo} className="modal-form">
+              <ErrorNotice message={error} />
               <input className="text-input" placeholder="Название видео" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} required />
               <textarea className="text-input" rows={3} placeholder="Описание видео" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
               <select className="text-input" value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}>
                 {VIDEO_CATEGORIES.filter(c => c !== 'Все').map(c => <option key={c} value={c}>{c}</option>)}
               </select>
-              <DropZone accept="video/mp4,video/webm" label="Перетащите видеофайл (MP4, WebM)" onUploaded={url => setForm(p => ({ ...p, videoUrl: url }))} compact />
+              <DropZone accept="video/mp4,video/webm" label="Перетащите видеофайл (MP4, WebM)" onUploaded={(url, media) => setForm(p => ({ ...p, videoUrl: url, durationSeconds: media.durationSeconds }))} compact />
               <DropZone accept="image/*" label="Загрузить обложку видео" onUploaded={url => setForm(p => ({ ...p, thumbnailUrl: url }))} compact />
               <button type="submit" className="primary-button" disabled={publishing || !form.videoUrl}>
                 {publishing ? 'Публикация...' : 'Опубликовать'}

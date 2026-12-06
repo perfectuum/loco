@@ -5,6 +5,7 @@ import { newsApi } from '../lib/api'
 import { MediaImage } from '../components/MediaImage'
 import { formatChatTime } from '../lib/formatChatTime'
 import { formatViews } from '../lib/validation'
+import { ErrorNotice } from '../components/ErrorNotice'
 
 const NEWS_CATEGORIES = ['Все', 'Главное', 'Технологии', 'Игры', 'Бизнес', 'Наука', 'Культура']
 
@@ -15,6 +16,7 @@ export function NewsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [article, setArticle] = useState(null)
   const hasLoadedRef = useRef(false)
   const reqIdRef = useRef(0)
@@ -24,14 +26,18 @@ export function NewsPage() {
     return () => clearTimeout(t)
   }, [search])
 
+  /** Loads the chosen news category and ignores superseded search responses. */
   const loadNews = useCallback(async ({ silent = false } = {}) => {
     const reqId = ++reqIdRef.current
+    setError('')
     if (!silent) setLoading(true)
     try {
       const list = await newsApi.list({ category, q: debouncedSearch })
       if (reqId !== reqIdRef.current) return
       hasLoadedRef.current = true
       setItems(list || [])
+    } catch (err) {
+      if (reqId === reqIdRef.current) setError(err.message || 'Не удалось загрузить новости.')
     } finally {
       if (reqId === reqIdRef.current) setLoading(false)
     }
@@ -44,17 +50,22 @@ export function NewsPage() {
   const openId = params.get('open')
   useEffect(() => {
     if (!openId) return
-    newsApi.get(openId).then(setArticle).catch(() => {})
+    let active = true
+    setError('')
+    newsApi.get(openId).then(item => { if (active) setArticle(item) }).catch(err => { if (active) setError(err.message) })
+    return () => { active = false }
   }, [openId])
 
+  /** Opens the article and synchronizes the returned view count. */
   async function openArticle(item) {
+    setError('')
     setArticle(item)
     try {
       const full = await newsApi.get(item.id)
       setArticle(full)
       setItems(prev => prev.map(x => (x.id === full.id ? full : x)))
-    } catch {
-      return
+    } catch (err) {
+      setError(err.message)
     }
   }
 
@@ -72,6 +83,7 @@ export function NewsPage() {
   return (
     <div className="page-scroll">
       <div className="page-container news-editorial">
+        <ErrorNotice message={error} onRetry={() => loadNews()} />
         <div className="news-masthead">
           <div>
             <span className="eyebrow">ЛЕНТА НОВОСТЕЙ</span>

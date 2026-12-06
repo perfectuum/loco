@@ -1,0 +1,5 @@
+Microsoft Visual C++ v14 Runtime
+Files: msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll
+Version: 14.51.36263.0, x64
+Copyright Microsoft Corporation.
+Official license terms: https://aka.ms/VCRedistLicense

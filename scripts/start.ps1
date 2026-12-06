@@ -13,15 +13,29 @@ $pidPath = Join-Path $runtimePath 'server.pid'
 $pgControl = Join-Path $pgBin 'pg_ctl.exe'
 $baseUrl = 'http://127.0.0.1:8080'
 
-function Test-LocalPort([int]$Port) {
-    $client = New-Object System.Net.Sockets.TcpClient
+function Test-BindablePort([int]$Port) {
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
+    $listener.ExclusiveAddressUse = $true
     try {
-        $task = $client.ConnectAsync('127.0.0.1', $Port)
-        return $task.Wait(500) -and $client.Connected
+        $listener.Start()
+        return $true
     } catch {
         return $false
     } finally {
-        $client.Dispose()
+        $listener.Stop()
+    }
+}
+
+function Get-AvailablePostgresPort {
+    foreach ($candidate in @(55432, 55433, 5433, 5434)) {
+        if (Test-BindablePort $candidate) { return $candidate }
+    }
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    try {
+        $listener.Start()
+        return $listener.LocalEndpoint.Port
+    } finally {
+        $listener.Stop()
     }
 }
 
@@ -46,7 +60,7 @@ try {
             Remove-Item -LiteralPath $pidPath
         }
     }
-    if (Test-LocalPort 8080) { throw 'Port 8080 is occupied. Stop the application using this port.' }
+    if (-not (Test-BindablePort 8080)) { throw 'Port 8080 is unavailable. Stop the application using this port.' }
 
     $envPath = Join-Path $projectRoot '.env'
     if (-not (Test-Path -LiteralPath $envPath)) {
@@ -59,7 +73,7 @@ try {
         $rng.Dispose()
         $password = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
         $jwtSecret = [BitConverter]::ToString($jwtBytes).Replace('-', '').ToLowerInvariant()
-        $defaultPgPort = if (Test-LocalPort 55432) { 55433 } else { 55432 }
+        $defaultPgPort = Get-AvailablePostgresPort
         $configText = "DATABASE_URL=postgres://loco:${password}@127.0.0.1:${defaultPgPort}/loco?sslmode=disable`nHTTP_ADDR=127.0.0.1:8080`nFRONTEND_DIR=frontend/dist`nJWT_SECRET=${jwtSecret}`nUPLOADS_DIR=.runtime/uploads`n"
         [System.IO.File]::WriteAllText($envPath, $configText, (New-Object System.Text.UTF8Encoding($false)))
     }
@@ -76,8 +90,29 @@ try {
     if ($databaseUri.Host -ne '127.0.0.1' -or $pgPort -lt 1024 -or $pgPort -gt 65535 -or $databaseUri.AbsolutePath -ne '/loco' -or $databaseUri.UserInfo -notlike 'loco:*') {
         throw 'START.cmd requires the local loco database at 127.0.0.1:<port>/loco. For another database, run the backend manually.'
     }
+    $postgresRunning = $false
+    if (Test-Path -LiteralPath (Join-Path $dataPath 'PG_VERSION')) {
+        & $pgControl status -D $dataPath *> $null
+        $postgresRunning = $LASTEXITCODE -eq 0
+    }
+    if (-not $postgresRunning -and -not (Test-BindablePort $pgPort)) {
+        $previousPort = $pgPort
+        $pgPort = Get-AvailablePostgresPort
+        $updatedUri = New-Object System.UriBuilder($databaseUri)
+        $updatedUri.Port = $pgPort
+        $databaseUri = $updatedUri.Uri
+        $configuration['DATABASE_URL'] = $databaseUri.AbsoluteUri
+        $envLines = [System.IO.File]::ReadAllLines($envPath)
+        for ($lineIndex = 0; $lineIndex -lt $envLines.Length; $lineIndex++) {
+            if ($envLines[$lineIndex] -match '^\s*DATABASE_URL\s*=') {
+                $envLines[$lineIndex] = 'DATABASE_URL=' + $configuration['DATABASE_URL']
+            }
+        }
+        [System.IO.File]::WriteAllLines($envPath, $envLines, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "PostgreSQL port $previousPort is unavailable; using $pgPort."
+    }
     if (-not (Test-Path -LiteralPath (Join-Path $dataPath 'PG_VERSION'))) {
-        if (Test-LocalPort $pgPort) { throw "Port $pgPort is occupied by another database." }
+        if (-not (Test-BindablePort $pgPort)) { throw "Port $pgPort is unavailable." }
         $password = [Uri]::UnescapeDataString(($databaseUri.UserInfo -split ':', 2)[1])
         $passwordFile = Join-Path $pgRuntimePath 'init-password.tmp'
         [System.IO.File]::WriteAllText($passwordFile, $password, (New-Object System.Text.UTF8Encoding($false)))
@@ -90,7 +125,7 @@ try {
     }
     & $pgControl status -D $dataPath *> $null
     if ($LASTEXITCODE -ne 0) {
-        if (Test-LocalPort $pgPort) { throw "Port $pgPort is occupied by another database." }
+        if (-not (Test-BindablePort $pgPort)) { throw "Port $pgPort is unavailable." }
         $arguments = @('start', '-D', ('"' + $dataPath + '"'), '-l', ('"' + (Join-Path $pgRuntimePath 'postgresql.log') + '"'), '-o', "`"-h 127.0.0.1 -p $pgPort`"", '-w', '-t', '20')
         $pgStarter = Start-Process -FilePath $pgControl -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtimePath 'pg-start.log') -RedirectStandardError (Join-Path $runtimePath 'pg-start-error.log')
         if (-not $pgStarter.WaitForExit(25000)) { throw 'PostgreSQL start timed out.' }

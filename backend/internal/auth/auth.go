@@ -58,6 +58,7 @@ func NewUUID() (string, error) {
 		b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]), nil
 }
 
+// HashPassword returns a bcrypt hash without retaining the plaintext password.
 func HashPassword(password string) (string, error) {
 	if len(password) < 6 || len(password) > 128 {
 		return "", errors.New("пароль должен содержать от 6 до 128 символов")
@@ -69,6 +70,7 @@ func HashPassword(password string) (string, error) {
 	return string(hash), nil
 }
 
+// VerifyPassword compares a password with its stored bcrypt hash.
 func VerifyPassword(hash, password string) bool {
 	if hash == "" || password == "" {
 		return false
@@ -76,6 +78,7 @@ func VerifyPassword(hash, password string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
+// IssueAccessToken signs a short-lived JWT containing the user identity.
 func (m *Manager) IssueAccessToken(userID, username string) (string, time.Time, error) {
 	now := time.Now().UTC()
 	expires := now.Add(m.accessTTL)
@@ -93,6 +96,7 @@ func (m *Manager) IssueAccessToken(userID, username string) (string, time.Time, 
 	return signed, expires, err
 }
 
+// ParseAccessToken validates the JWT signature, expiry, and user claim.
 func (m *Manager) ParseAccessToken(tokenString string) (*Claims, error) {
 	parsed, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
@@ -110,6 +114,7 @@ func (m *Manager) ParseAccessToken(tokenString string) (*Claims, error) {
 	return claims, nil
 }
 
+// GenerateRefreshToken returns a random token and the hash stored in PostgreSQL.
 func GenerateRefreshToken() (raw string, hash string, err error) {
 	var b [32]byte
 	if _, err = rand.Read(b[:]); err != nil {
@@ -124,6 +129,7 @@ func HashToken(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// NormalizePhone validates phone digits and produces a common login format.
 func NormalizePhone(input string) (string, error) {
 	trimmed := strings.TrimSpace(input)
 	cleaned := phoneCleanRegex.ReplaceAllString(trimmed, "")
@@ -142,6 +148,7 @@ func NormalizePhone(input string) (string, error) {
 	return "+" + digits, nil
 }
 
+// NormalizeEmail validates and lowercases an email address.
 func NormalizeEmail(input string) (string, error) {
 	trimmed := strings.ToLower(strings.TrimSpace(input))
 	if trimmed == "" || len(trimmed) > 254 {
@@ -154,6 +161,7 @@ func NormalizeEmail(input string) (string, error) {
 	return trimmed, nil
 }
 
+// NormalizeUsername enforces the allowed username alphabet and length.
 func NormalizeUsername(input string) (string, error) {
 	trimmed := strings.ToLower(strings.TrimSpace(input))
 	if !usernamePattern.MatchString(trimmed) {
@@ -162,6 +170,7 @@ func NormalizeUsername(input string) (string, error) {
 	return trimmed, nil
 }
 
+// ValidateBirthDate rejects invalid dates and ages outside the supported range.
 func ValidateBirthDate(input string) (time.Time, error) {
 	trimmed := strings.TrimSpace(input)
 	if trimmed == "" {
