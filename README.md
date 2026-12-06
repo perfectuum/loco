@@ -2,6 +2,8 @@
 
 Лента постов, чаты, музыка, видео, галерея и новости. React, Tailwind CSS, Go и PostgreSQL.
 
+**Тестовые аккаунты.** `ilya_sushkov` и `daniil_korotaev`, пароль для обоих — `loco2026`.
+
 ## Запуск
 
 **Windows.** Распакуйте [архив](https://github.com/perfectuum/loco/releases/download/v1.2.0/LOCO_Windows_x64.zip), запустите `START.cmd` и откройте [localhost:8080](http://127.0.0.1:8080). Для остановки есть `STOP.cmd`.
