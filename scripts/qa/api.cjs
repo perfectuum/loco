@@ -54,6 +54,30 @@ async function check(name, run) {
 }
 
 async function main() {
+  await check('session endpoints reject trailing JSON without changing cookies', async () => {
+    for (const route of ['register', 'login', 'refresh', 'logout']) {
+      for (const suffix of [' {}', ' null', ' trailing', ' {']) {
+        const response = await fetch(origin + '/api/auth/' + route, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}' + suffix,
+          signal: AbortSignal.timeout(6000)
+        })
+        assert.equal(response.status, 400, route + suffix)
+        assert.equal((await response.json()).error?.code, 'invalid_json', route + suffix)
+        assert.equal(response.headers.get('set-cookie'), null, route + ' changed cookies')
+      }
+    }
+    const response = await fetch(origin + '/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: ' \r\n{}\t\n ',
+      signal: AbortSignal.timeout(6000)
+    })
+    assert.equal(response.status, 200, 'whitespace around a single JSON object is valid')
+    assert.ok(response.headers.get('set-cookie')?.includes('loco_refresh='))
+  })
+
   const ilyaSession = await post('/auth/login', { login: 'ilya_sushkov', password: 'loco2026' })
   const daniilSession = await post('/auth/login', { login: 'korotaev@example.test', password: 'loco2026' })
   const ilya = ilyaSession.accessToken
