@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -51,11 +52,16 @@ func methodNotAllowed(w http.ResponseWriter, allowed string) {
 	errorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed", "Метод не поддерживается")
 }
 
-// decodeJSON bounds request size and writes a JSON error if decoding fails.
+// decodeJSON accepts one JSON value within the request size limit.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	dec := json.NewDecoder(r.Body)
 	if err := dec.Decode(dst); err != nil {
+		errorJSON(w, http.StatusBadRequest, "invalid_json", "Некорректный формат JSON")
+		return false
+	}
+	// Consume trailing whitespace too, so it cannot bypass the size limit.
+	if err := dec.Decode(new(any)); err != io.EOF {
 		errorJSON(w, http.StatusBadRequest, "invalid_json", "Некорректный формат JSON")
 		return false
 	}
