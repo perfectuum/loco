@@ -4,6 +4,7 @@
 *.log
 *.exe
 frontend/node_modules
+scripts/qa/node_modules
 frontend/dist
 coverage
 .DS_Store

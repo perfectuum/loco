@@ -1,4 +1,5 @@
 frontend/node_modules/
+scripts/qa/node_modules/
 frontend/dist/
 .runtime/
 .env
