@@ -73,7 +73,7 @@ func registerMediaTypes() {
 	}
 }
 
-// migrate применяет новые SQL-миграции в одной транзакции с блокировкой pg_advisory_xact_lock.
+// migrate применяет новые миграции под блокировкой PostgreSQL. В ту же транзакцию входит seed.sql.
 func migrate(ctx context.Context, db *store.Store) error {
 	tx, err := db.Pool.Begin(ctx)
 	if err != nil {

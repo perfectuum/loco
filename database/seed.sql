@@ -1,3 +1,4 @@
+-- Сервер выполняет seed.sql после 001_initial. Миграция 003 использует созданные здесь чаты и аккаунты.
 INSERT INTO users (id, username, email, display_name, avatar_key, bio) VALUES
 ('00000000-0000-4000-8000-000000000001', 'ilya_sushkov', 'sushkov@example.test', 'Илья Сушков', 'ilya', 'Frontend-разработчик LOCO: React 19, Tailwind CSS, плееры и адаптивный UI.'),
 ('00000000-0000-4000-8000-000000000002', 'daniil_korotaev', 'korotaev@example.test', 'Даниил Коротаев', 'daniil', 'Backend-разработчик LOCO: Go 1.27, PostgreSQL 17, WebSocket-хаб и Docker.');
