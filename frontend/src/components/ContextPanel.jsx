@@ -54,7 +54,7 @@ export function ContextPanel() {
       }
       setPeople(prev => prev.map(p => (p.id === target.id ? { ...p, isFollowing: !target.isFollowing } : p)))
     } catch {
-      // Revert skipped; user can retry on next click
+      // При ошибке статус подписки не меняется. Запрос можно повторить тем же действием.
     }
   }
 

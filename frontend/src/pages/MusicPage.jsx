@@ -113,7 +113,7 @@ export function MusicPage() {
     }
   }
 
-  /** Adds a playlist to the local view after the server confirms creation. */
+  /** Показывает новый плейлист только после подтверждения от сервера. */
   async function createPlaylist(e) {
     e.preventDefault()
     if (!newPlaylistTitle.trim()) return
@@ -164,7 +164,7 @@ export function MusicPage() {
     }
   }
 
-  /** Publishes the uploaded audio and refreshes the catalog after success. */
+  /** После публикации загруженного трека обновляет каталог. */
   async function submitNewTrack(e) {
     e.preventDefault()
     if (!trackForm.title.trim() || !trackForm.artist.trim() || !trackForm.audioUrl.trim()) return

@@ -73,7 +73,7 @@ func registerMediaTypes() {
 	}
 }
 
-// migrate applies pending SQL migrations in one transaction under an advisory lock.
+// migrate применяет новые SQL-миграции в одной транзакции с блокировкой pg_advisory_xact_lock.
 func migrate(ctx context.Context, db *store.Store) error {
 	tx, err := db.Pool.Begin(ctx)
 	if err != nil {
@@ -131,7 +131,7 @@ func migrate(ctx context.Context, db *store.Store) error {
 	return tx.Commit(ctx)
 }
 
-// resolveJWTSecret uses the configured key or generates an ephemeral fallback.
+// resolveJWTSecret берёт ключ из JWT_SECRET или создаёт временный ключ для текущего запуска.
 func resolveJWTSecret() (string, error) {
 	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if len(secret) >= 16 {
@@ -145,7 +145,7 @@ func resolveJWTSecret() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 
-// run initializes storage and selects migration or HTTP server mode.
+// run подключается к базе, применяет миграции и запускает HTTP-сервер, если не задана команда migrate.
 func run() error {
 	registerMediaTypes()
 	if err := loadEnv(".env"); err != nil {

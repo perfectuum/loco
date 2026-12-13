@@ -52,7 +52,7 @@ func methodNotAllowed(w http.ResponseWriter, allowed string) {
 	errorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed", "Метод не поддерживается")
 }
 
-// decodeJSON accepts one JSON value within the request size limit.
+// decodeJSON читает одно значение JSON и ограничивает размер тела запроса.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	dec := json.NewDecoder(r.Body)
@@ -60,7 +60,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 		errorJSON(w, http.StatusBadRequest, "invalid_json", "Некорректный формат JSON")
 		return false
 	}
-	// Consume trailing whitespace too, so it cannot bypass the size limit.
+	// Пробелы в конце тоже учитываются при проверке размера запроса.
 	if err := dec.Decode(new(any)); err != io.EOF {
 		errorJSON(w, http.StatusBadRequest, "invalid_json", "Некорректный формат JSON")
 		return false
@@ -85,7 +85,7 @@ func queryInt(r *http.Request, name string, def int) int {
 	return n
 }
 
-// Handler wires REST endpoints, WebSocket upgrade, media serving, and SPA fallback.
+// Handler настраивает маршруты REST и WebSocket, раздачу медиафайлов и загрузку SPA.
 func (a *API) Handler(frontend string) http.Handler {
 	mux := http.NewServeMux()
 
@@ -221,7 +221,7 @@ func (a *API) optionalAuth(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// requireAuth rejects requests without a valid access token and sets the user context.
+// requireAuth проверяет токен доступа и записывает данные пользователя в контекст запроса.
 func (a *API) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims, ok := a.extractClaims(r)

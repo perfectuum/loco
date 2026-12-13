@@ -54,7 +54,7 @@ async function rawFetch(url, options = {}) {
   return fetch(url, { ...options, headers, credentials: 'same-origin' })
 }
 
-/** Shares one in-flight refresh request between concurrent API calls. */
+/** Параллельные вызовы API ждут результата одного запроса на обновление сессии. */
 export async function refreshSession() {
   if (refreshPromise) return refreshPromise
   refreshPromise = (async () => {
@@ -82,7 +82,7 @@ export async function refreshSession() {
   return refreshPromise
 }
 
-/** Applies a timeout and retries one unauthorized request after refreshing the session. */
+/** Задаёт тайм-аут. После ответа 401 вне /api/auth/ повторяет запрос один раз, если сессия обновилась. */
 export async function apiRequest(url, options = {}) {
   const timeout = AbortSignal.timeout(options.timeoutMs || 12000)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
@@ -109,7 +109,7 @@ export async function apiRequest(url, options = {}) {
   return payload
 }
 
-/** Uploads one file as multipart data and returns the stored media reference. */
+/** Отправляет файл через FormData и возвращает данные о загруженном файле. */
 export async function uploadFile(file) {
   const form = new FormData()
   form.append('file', file)
@@ -117,7 +117,7 @@ export async function uploadFile(file) {
   return res.data
 }
 
-/** Checks the dialog response shape before exposing it to the interface. */
+/** Проверяет структуру списка чатов перед передачей в интерфейс. */
 export async function getChats(signal) {
   const result = await apiRequest('/api/chats', { signal })
   if (!result || !Array.isArray(result.data) || result.data.some(chat =>

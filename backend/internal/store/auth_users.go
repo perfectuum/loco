@@ -34,7 +34,7 @@ type AuthRecord struct {
 	PasswordHash string
 }
 
-// CreateUser stores the account and initial demo-chat membership in one transaction.
+// CreateUser в одной транзакции создаёт учётную запись и добавляет пользователя в демочат.
 func (s *Store) CreateUser(ctx context.Context, in CreateUserInput) (UserPrivate, error) {
 	id, err := auth.NewUUID()
 	if err != nil {
@@ -156,7 +156,7 @@ func (s *Store) GetProfile(ctx context.Context, identifier, viewerID string) (Us
 	return u, nil
 }
 
-// UpdateProfile validates editable fields and updates only the selected account.
+// UpdateProfile проверяет поля и обновляет профиль только указанного пользователя.
 func (s *Store) UpdateProfile(ctx context.Context, userID string, in UpdateProfileInput) (UserPrivate, error) {
 	if in.DisplayName != nil {
 		trimmed := strings.TrimSpace(*in.DisplayName)
@@ -300,7 +300,7 @@ func (s *Store) SaveRefreshToken(ctx context.Context, userID, tokenHash string, 
 	return mapDBError(err)
 }
 
-// RotateRefreshToken locks and revokes the old token before storing its replacement.
+// RotateRefreshToken блокирует запись, отзывает старый токен и сохраняет хеш нового.
 func (s *Store) RotateRefreshToken(ctx context.Context, oldHash, newHash string, newExpires time.Time) (UserPrivate, error) {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {

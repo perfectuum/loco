@@ -79,7 +79,7 @@ export function LoginPage() {
     }
   }
 
-  /** Validates registration and attaches server validation errors to their fields. */
+  /** Проверяет форму регистрации и показывает ошибки сервера у соответствующих полей. */
   async function submitRegister(e) {
     e.preventDefault()
     const nextErr = validateRegister(regValues)

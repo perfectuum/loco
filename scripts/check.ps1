@@ -5,7 +5,7 @@ $health = Invoke-RestMethod "$baseUrl/api/health" -TimeoutSec 5
 if ($health.status -ne 'ok' -or $health.database -ne 'connected') { throw 'Health check failed.' }
 Write-Host 'PASS health and PostgreSQL connection'
 
-# Login with seeded demo user
+# Вход под демонстрационной учётной записью
 $loginBody = @{ login = 'ilya_sushkov'; password = 'loco2026' } | ConvertTo-Json
 $session = Invoke-RestMethod "$baseUrl/api/auth/login" -Method POST -ContentType 'application/json' -Body $loginBody -TimeoutSec 5
 if (-not $session.accessToken -or $session.user.username -ne 'ilya_sushkov') { throw 'Login failed.' }

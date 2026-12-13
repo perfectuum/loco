@@ -50,7 +50,7 @@ func (s *Store) Chats(ctx context.Context) ([]Chat, error) {
 	return s.ChatsForUser(ctx, DemoUserID)
 }
 
-// ChatsForUser returns member-only dialogs with previews and unread counts.
+// ChatsForUser возвращает чаты участника с последним сообщением и счётчиком непрочитанных.
 func (s *Store) ChatsForUser(ctx context.Context, userID string) ([]Chat, error) {
 	rows, err := s.Pool.Query(ctx, `
 		SELECT c.id::text,
@@ -155,7 +155,7 @@ func (s *Store) ListChatMembers(ctx context.Context, chatID, viewerID string) ([
 	return members, rows.Err()
 }
 
-// CreateOrGetDirectChat reuses a dialog when found or creates it with both members.
+// CreateOrGetDirectChat находит личный диалог или создаёт его для двух участников.
 func (s *Store) CreateOrGetDirectChat(ctx context.Context, userID, targetUserID string) (Chat, error) {
 	if userID == targetUserID {
 		return Chat{}, fmt.Errorf("%w: выберите другого собеседника", ErrInvalid)
@@ -255,7 +255,7 @@ func (s *Store) getChatForUser(ctx context.Context, chatID, userID string) (Chat
 	return Chat{}, ErrNotFound
 }
 
-// ListMessages checks membership before loading the chat history.
+// ListMessages проверяет, состоит ли пользователь в чате, прежде чем загрузить историю.
 func (s *Store) ListMessages(ctx context.Context, chatID, userID string, limit int) ([]ChatMessage, error) {
 	ok, err := s.IsChatMember(ctx, chatID, userID)
 	if err != nil {
@@ -313,7 +313,7 @@ func (s *Store) ListMessages(ctx context.Context, chatID, userID string, limit i
 	return list, rows.Err()
 }
 
-// CreateMessage checks membership and accepts reply targets only from the same chat.
+// CreateMessage проверяет, состоит ли автор в чате, и игнорирует ссылки на сообщения из других чатов.
 func (s *Store) CreateMessage(ctx context.Context, chatID, senderID, body, imageURL, replyToID string) (ChatMessage, error) {
 	ok, err := s.IsChatMember(ctx, chatID, senderID)
 	if err != nil {
@@ -399,7 +399,7 @@ func (s *Store) getMessageByID(ctx context.Context, messageID string) (ChatMessa
 	return msg, nil
 }
 
-// EditMessage permits changes only to the sender's own undeleted message.
+// EditMessage разрешает автору изменять сообщение, пока оно не удалено.
 func (s *Store) EditMessage(ctx context.Context, messageID, userID, body string) (ChatMessage, error) {
 	body = strings.TrimSpace(body)
 	if body == "" {
@@ -424,7 +424,7 @@ func (s *Store) EditMessage(ctx context.Context, messageID, userID, body string)
 	return s.getMessageByID(ctx, messageID)
 }
 
-// DeleteMessage marks the sender's message as deleted while preserving its record.
+// DeleteMessage по запросу автора очищает сообщение и помечает его как удалённое.
 func (s *Store) DeleteMessage(ctx context.Context, messageID, userID string) (ChatMessage, error) {
 	var senderID string
 	if err := s.Pool.QueryRow(ctx, `SELECT sender_id::text FROM messages WHERE id = $1::uuid`, messageID).Scan(&senderID); err != nil {
@@ -441,7 +441,7 @@ func (s *Store) DeleteMessage(ctx context.Context, messageID, userID string) (Ch
 	return s.getMessageByID(ctx, messageID)
 }
 
-// MarkChatRead advances the member's read timestamp for unread-count queries.
+// MarkChatRead обновляет время чтения чата для подсчёта непрочитанных сообщений.
 func (s *Store) MarkChatRead(ctx context.Context, chatID, userID string) error {
 	tag, err := s.Pool.Exec(ctx, `
 		UPDATE chat_members SET last_read_at = now()

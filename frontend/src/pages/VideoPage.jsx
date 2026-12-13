@@ -30,7 +30,7 @@ import { ErrorNotice } from '../components/ErrorNotice'
 
 const VIDEO_CATEGORIES = ['Все', 'Технологии', 'Игры', 'Разработка', 'Путешествия', 'Дизайн', 'Музыка']
 
-/** Connects playback, seeking, volume, and fullscreen controls to one video element. */
+/** Управляет воспроизведением, перемоткой, громкостью и полноэкранным режимом одного видео. */
 function CustomVideoPlayer({ src, poster, onMinimize }) {
   const wrapRef = useRef(null)
   const videoRef = useRef(null)
@@ -216,7 +216,7 @@ export function VideoPage() {
     return () => { active = false }
   }, [videoId])
 
-  /** Publishes uploaded video metadata and keeps the form available on failure. */
+  /** Публикует данные о загруженном видео. При ошибке форма остаётся открытой. */
   async function publishVideo(e) {
     e.preventDefault()
     if (!form.title.trim() || !form.videoUrl.trim()) return

@@ -14,7 +14,7 @@ function needsRefresh(token) {
   }
 }
 
-/** Manages real-time WebSocket connection, online presence, typing states, and live notifications. */
+/** Получает по WebSocket уведомления, статусы пользователей и события набора текста. */
 export function WebSocketProvider({ children }) {
   const { user, accessToken } = useAuth()
   const [onlineUsers, setOnlineUsers] = useState(() => new Set())
@@ -72,7 +72,7 @@ export function WebSocketProvider({ children }) {
         return
       }
       try {
-        // The auth provider receives the refreshed session and starts a new connection.
+        // При смене токена эффект заново откроет соединение WebSocket.
         await refreshSession()
       } catch {
         scheduleReconnect()

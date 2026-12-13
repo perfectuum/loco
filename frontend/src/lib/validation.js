@@ -14,7 +14,7 @@ export function validateLogin(values) {
   return errors
 }
 
-/** Checks all seven registration fields before sending them to the server. */
+/** Проверяет все семь полей регистрации перед отправкой на сервер. */
 export function validateRegister(values, now = new Date()) {
   const errors = {}
   const phoneDigits = (values.phone || '').replace(/[^\d]/g, '')

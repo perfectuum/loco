@@ -4,7 +4,7 @@ const MIME_BY_EXTENSION = {
   mp4: 'video/mp4', webm: 'video/webm',
 }
 
-/** Applies the field's accepted types to picker and drag-and-drop files. */
+/** Сверяет тип выбранного или перетащенного файла с правилами поля. */
 export function acceptsFile(file, accept) {
   if (!accept || accept === '*/*') return true
   const name = file.name.toLowerCase()
@@ -17,7 +17,7 @@ export function acceptsFile(file, accept) {
   })
 }
 
-/** Reads media duration locally and releases the temporary object URL. */
+/** Определяет длительность записи в браузере и освобождает временный URL. */
 export function readMediaDuration(file) {
   const mime = file.type || MIME_BY_EXTENSION[file.name.toLowerCase().split('.').pop()] || ''
   if (!/^(audio|video)\//.test(mime)) return Promise.resolve(null)

@@ -32,7 +32,7 @@ type refreshRequest struct {
 	RefreshToken string `json:"refreshToken"`
 }
 
-// issueSession returns an access JWT and persists the hash of a new refresh token.
+// issueSession выдаёт JWT и сохраняет хеш нового токена обновления.
 func (a *API) issueSession(w http.ResponseWriter, r *http.Request, user store.UserPrivate) {
 	accessToken, accessExp, err := a.JWT.IssueAccessToken(user.ID, user.Username)
 	if err != nil {
@@ -64,7 +64,7 @@ func (a *API) issueSession(w http.ResponseWriter, r *http.Request, user store.Us
 	})
 }
 
-// register validates all registration fields before creating the account and session.
+// register проверяет поля формы перед созданием учётной записи и открытием сессии.
 func (a *API) register(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if !decodeJSON(w, r, &req) {
@@ -151,7 +151,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	a.issueSession(w, r, rec.User)
 }
 
-// refresh rotates a valid refresh token and issues a replacement access JWT.
+// refresh заменяет действующий токен обновления и выдаёт новый JWT.
 func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
 	if r.ContentLength != 0 && !decodeJSON(w, r, &req) {
@@ -198,7 +198,7 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// logout revokes the supplied refresh token and expires its browser cookie.
+// logout отзывает токен обновления и удаляет cookie loco_refresh.
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
 	if r.ContentLength != 0 && !decodeJSON(w, r, &req) {
@@ -366,7 +366,7 @@ var allowedUploadExt = map[string]string{
 	".webm": "video",
 }
 
-// uploadFile checks the extension and detected media category before storing a random filename.
+// uploadFile сверяет расширение с типом содержимого и сохраняет файл под случайным именем.
 func (a *API) uploadFile(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if err := r.ParseMultipartForm(16 << 20); err != nil {
@@ -395,7 +395,7 @@ func (a *API) uploadFile(w http.ResponseWriter, r *http.Request) {
 	if kind == "audio" && detected == "application/ogg" {
 		validContent = true
 	}
-	// M4A uses the MP4 container; its audio-specific brand is not detected by http.
+	// http.DetectContentType не распознаёт метки аудио M4A и M4B в контейнере MP4.
 	if ext == ".m4a" && len(head) >= 12 && string(head[4:8]) == "ftyp" {
 		validContent = detected == "video/mp4" || string(head[8:12]) == "M4A " || string(head[8:12]) == "M4B "
 	}

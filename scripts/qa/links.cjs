@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 const base = 'http://127.0.0.1:8080'
 
-// A fresh demo database contains search results of both kinds for «LOCO».
+// В демобазе поиск по слову «LOCO» возвращает и публикации, и изображения.
 async function verify(browser, width) {
   const page = await browser.newPage({ viewport: { width, height: 844 }, locale: 'ru-RU' })
   page.setDefaultTimeout(6000)

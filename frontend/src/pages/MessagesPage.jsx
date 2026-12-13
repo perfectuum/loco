@@ -60,7 +60,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
   const activeChatId = chatId || selectedId || chats[0]?.id || ''
   const activeChat = useMemo(() => chats.find(c => c.id === activeChatId) || null, [chats, activeChatId])
 
-  /** Refreshes dialog previews and the shared unread counter. */
+  /** Обновляет список чатов и общий счётчик непрочитанных сообщений. */
   const loadChats = useCallback(async ({ silent = false } = {}) => {
     if (!user) {
       setChats([])
@@ -206,7 +206,7 @@ export function MessagesPage({ selectedId, setSelectedId, onUnreadTotal }) {
     }
   }
 
-  /** Creates or edits a message while retaining the draft when the request fails. */
+  /** Отправляет или редактирует сообщение. При ошибке текст остаётся в поле ввода. */
   async function submitMessage(e) {
     e.preventDefault()
     if (!activeChatId || sending) return

@@ -10,7 +10,7 @@ import {
 
 const AuthContext = createContext(null)
 
-/** Provides JWT session state and silent refresh lifecycle across the app. */
+/** Хранит данные сессии и обновляет JWT без повторного входа. */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [accessToken, setAccessToken] = useState('')

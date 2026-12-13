@@ -67,7 +67,7 @@ export function ProfilePage() {
     setEditOpen(true)
   }
 
-  /** Keeps the profile view and shared account state in sync after an update. */
+  /** После сохранения обновляет страницу профиля и общие данные учётной записи. */
   async function saveProfile(e) {
     e.preventDefault()
     setSaving(true)

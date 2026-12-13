@@ -181,7 +181,7 @@ func (a *API) handleMessageSubpath(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleWS authenticates the access token before registering a WebSocket connection.
+// handleWS проверяет токен доступа перед регистрацией соединения WebSocket.
 func (a *API) handleWS(w http.ResponseWriter, r *http.Request) {
 	if a.Hub == nil {
 		errorJSON(w, http.StatusServiceUnavailable, "ws_unavailable", "WebSocket недоступен")
@@ -207,7 +207,7 @@ func (a *API) handleWS(w http.ResponseWriter, r *http.Request) {
 	client.ReadPump()
 }
 
-// BindHubEvents forwards typing events only to other members of the selected chat.
+// BindHubEvents сообщает о наборе текста только остальным участникам чата.
 func (a *API) BindHubEvents() {
 	if a.Hub == nil || a.Store == nil {
 		return

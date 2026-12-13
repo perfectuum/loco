@@ -5,7 +5,7 @@ import { useAuth } from './AuthContext'
 const PlayerContext = createContext(null)
 const PlayerTimeContext = createContext({ currentTime: 0, duration: 0 })
 
-/** Persists audio playback and mini video player across route transitions without re-rendering unrelated views on time ticks. */
+/** Сохраняет аудиоплеер и мини-плеер при смене страницы. Время воспроизведения обновляет отдельно. */
 export function PlayerProvider({ children }) {
   const { user } = useAuth()
   const audioRef = useRef(null)

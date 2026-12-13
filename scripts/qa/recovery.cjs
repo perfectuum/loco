@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 
-// Always use the local demo. The injected responses below are browser-only.
+// Тест работает с локальной копией. Ответы сервера подменяются только в браузере.
 const base = 'http://127.0.0.1:8080'
 const failure = { status: 503, json: { error: { message: 'Контрольный отказ' } } }
 const retryButton = { name: 'Повторить' }
@@ -31,7 +31,7 @@ async function checkRetry(page, kind, selector, modal) {
 }
 
 async function checkSwitch(page) {
-  // Reopen the deep link with a failed request and choose a different story.
+  // После ошибки при загрузке новости по прямой ссылке открываем другую статью.
   const old = new URL(page.url()).searchParams.get('open')
   await page.route(`${base}/api/news/${old}`, route => route.fulfill(failure), { times: 1 })
   await page.reload()

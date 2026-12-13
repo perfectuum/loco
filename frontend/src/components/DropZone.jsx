@@ -10,7 +10,7 @@ export function DropZone({ accept = 'image/*', label = 'Перетащите ф�
   const [error, setError] = useState('')
   const [doneName, setDoneName] = useState('')
 
-  /** Validates the selected file, reads media metadata, and reports a successful upload. */
+  /** Проверяет тип файла, определяет длительность записи и после загрузки вызывает onUploaded. */
   async function processFile(file) {
     if (!file) return
     setError('')

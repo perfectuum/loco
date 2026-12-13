@@ -28,7 +28,7 @@ export function NewsPage() {
     return () => clearTimeout(t)
   }, [search])
 
-  /** Loads the chosen news category and ignores superseded search responses. */
+  /** Загружает новости выбранной категории и пропускает ответы на прошлые запросы. */
   const loadNews = useCallback(async ({ silent = false } = {}) => {
     const reqId = ++reqIdRef.current
     setError('')
@@ -76,7 +76,7 @@ export function NewsPage() {
   }, [openId, openArticle])
 
   function selectArticle(item) {
-    // Do not leave a failed or pending deep link pointing at another story.
+    // При выборе другой статьи ссылка на предыдущую больше не нужна, даже если запрос ещё идёт.
     if (openId && openId !== item.id) {
       const next = new URLSearchParams(params)
       next.set('open', item.id)

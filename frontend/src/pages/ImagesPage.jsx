@@ -82,7 +82,7 @@ export function ImagesPage() {
     loadImages({ silent: hasLoadedRef.current })
   }, [loadImages])
 
-  // Search and notifications may refer to a pin outside the first gallery page.
+  // Поиск и уведомления могут вести к изображению за пределами первой страницы галереи.
   useEffect(() => {
     setActivePin(null)
     setPinError('')
@@ -106,7 +106,7 @@ export function ImagesPage() {
 
   function showPin(pin) {
     if (!openId) return setActivePin(pin)
-    // A previous deep link may still be loading or waiting for a retry.
+    // Предыдущий запрос по ссылке может ещё выполняться или требовать повтора после ошибки.
     const next = new URLSearchParams(params)
     next.set('open', pin.id)
     setParams(next, { replace: true })
@@ -136,7 +136,7 @@ export function ImagesPage() {
     }
   }
 
-  /** Updates board membership and synchronizes the saved-image indicators. */
+  /** Обновляет список досок, на которых сохранено изображение, и отметки в галерее. */
   async function toggleSaveBoard(pin, targetId) {
     if (!user) {
       navigate('/login')
@@ -157,8 +157,8 @@ export function ImagesPage() {
       }
       patchPin(pin.id, update)
       if (boardId === targetId && listVersion === reqIdRef.current) {
-        // Refresh the selected board only after the write succeeds, including
-        // changes made from the open preview. Never remove a tile on failure.
+        // Карточка остаётся на доске, пока сервер не подтвердит удаление,
+        // даже если запрос отправлен из окна просмотра.
         if (already) setPins(prev => prev.filter(p => p.id !== pin.id))
         await loadImages({ silent: true })
       } else {
@@ -170,7 +170,7 @@ export function ImagesPage() {
     }
   }
 
-  /** Creates or updates a board and refreshes its local display state. */
+  /** Создаёт или переименовывает доску и обновляет её данные на странице. */
   async function createOrRenameBoard(e) {
     e.preventDefault()
     if (!boardTitle.trim()) return
@@ -204,7 +204,7 @@ export function ImagesPage() {
     }
   }
 
-  /** Publishes the uploaded image and refreshes the gallery after success. */
+  /** После публикации изображения заново загружает галерею. */
   async function submitPin(e) {
     e.preventDefault()
     if (!pinForm.title.trim() || !pinForm.imageUrl.trim()) return

@@ -38,7 +38,7 @@ func NewHub() *Hub {
 	}
 }
 
-// Register tracks a client connection and broadcasts presence when a user comes online.
+// Register добавляет соединение и при первом подключении сообщает, что пользователь в сети.
 func (h *Hub) Register(client *Client) {
 	h.mu.Lock()
 	set, ok := h.clients[client.UserID]
@@ -62,7 +62,7 @@ func (h *Hub) Register(client *Client) {
 	}
 }
 
-// Unregister removes a connection and announces offline status after the last one closes.
+// Unregister сообщает о выходе пользователя только при закрытии его последнего соединения.
 func (h *Hub) Unregister(client *Client) {
 	h.mu.Lock()
 	set, ok := h.clients[client.UserID]
@@ -109,7 +109,7 @@ func (h *Hub) onlineIDsLocked() []string {
 	return ids
 }
 
-// SendToUsers delivers an event to the active connections of the specified users.
+// SendToUsers отправляет событие по активным соединениям указанных пользователей.
 func (h *Hub) SendToUsers(userIDs []string, event Event) {
 	payload, err := json.Marshal(event)
 	if err != nil {
@@ -150,7 +150,7 @@ func (h *Hub) BroadcastAll(event Event) {
 	}
 }
 
-// The caller holds h.mu so Unregister cannot close the send channel.
+// Пока вызывающий код удерживает h.mu, Unregister не может закрыть канал отправки.
 func (h *Hub) sendToClientLocked(c *Client, event Event) {
 	payload, err := json.Marshal(event)
 	if err != nil {
@@ -162,7 +162,7 @@ func (h *Hub) sendToClientLocked(c *Client, event Event) {
 	}
 }
 
-// WritePump serializes outgoing events and periodic WebSocket pings.
+// WritePump последовательно отправляет события и каждые 25 секунд посылает Ping.
 func (c *Client) WritePump() {
 	ticker := time.NewTicker(25 * time.Second)
 	defer func() {
@@ -189,7 +189,7 @@ func (c *Client) WritePump() {
 	}
 }
 
-// ReadPump receives client events and forwards them to the hub callback.
+// ReadPump читает события клиента и передаёт их обработчику хаба.
 func (c *Client) ReadPump() {
 	defer func() {
 		c.Hub.Unregister(c)

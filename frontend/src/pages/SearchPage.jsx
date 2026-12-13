@@ -18,7 +18,7 @@ const SEARCH_TABS = [
   ['news', 'Новости'],
 ]
 
-/** Coordinates content-type search and ignores superseded query responses. */
+/** Ищет по выбранному типу данных и показывает результат только последнего запроса. */
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const { playTrack } = usePlayer()
