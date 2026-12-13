@@ -1,3 +1,4 @@
+# Для локального запуска. POSTGRES_PASSWORD и JWT_SECRET можно задать в .env.
 services:
   postgres:
     image: postgres:17-alpine
@@ -23,6 +24,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      # Внутри сети Compose база доступна по имени сервиса postgres.
       DATABASE_URL: postgres://loco:${POSTGRES_PASSWORD:-loco_docker_pass}@postgres:5432/loco?sslmode=disable
       HTTP_ADDR: 0.0.0.0:8080
       FRONTEND_DIR: /app/frontend/dist
