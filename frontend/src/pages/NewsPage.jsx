@@ -18,6 +18,8 @@ export function NewsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [article, setArticle] = useState(null)
+  const [articleError, setArticleError] = useState(null)
+  const articleReq = useRef(0)
   const hasLoadedRef = useRef(false)
   const reqIdRef = useRef(0)
 
@@ -48,41 +50,63 @@ export function NewsPage() {
   }, [loadNews])
 
   const openId = params.get('open')
-  useEffect(() => {
-    if (!openId) return
-    let active = true
-    setError('')
-    newsApi.get(openId).then(item => { if (active) setArticle(item) }).catch(err => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [openId])
-
-  /** Opens the article and synchronizes the returned view count. */
-  async function openArticle(item) {
-    setError('')
-    setArticle(item)
+  const openArticle = useCallback(async (id, preview = null) => {
+    const request = ++articleReq.current
+    setArticleError(null)
+    setArticle(preview)
     try {
-      const full = await newsApi.get(item.id)
+      const full = await newsApi.get(id)
+      if (request !== articleReq.current) return
       setArticle(full)
-      setItems(prev => prev.map(x => (x.id === full.id ? full : x)))
+      setItems(prev => prev.map(x => (x.id === id ? full : x)))
     } catch (err) {
-      setError(err.message)
+      if (request === articleReq.current) {
+        setArticleError({ id, message: err.message || 'Не удалось открыть статью.' })
+      }
     }
+  }, [])
+
+  useEffect(() => {
+    if (openId) openArticle(openId)
+    else {
+      setArticle(null)
+      setArticleError(null)
+    }
+    return () => { articleReq.current++ }
+  }, [openId, openArticle])
+
+  function selectArticle(item) {
+    // Do not leave a failed or pending deep link pointing at another story.
+    if (openId && openId !== item.id) {
+      const next = new URLSearchParams(params)
+      next.set('open', item.id)
+      setParams(next, { replace: true })
+      return
+    }
+    openArticle(item.id, item)
   }
 
   function closeArticle() {
+    articleReq.current++
     setArticle(null)
-    if (params.get('open')) {
-      params.delete('open')
-      setParams(params, { replace: true })
+    setArticleError(null)
+    if (openId) {
+      const next = new URLSearchParams(params)
+      next.delete('open')
+      setParams(next, { replace: true })
     }
   }
 
+  const articleNotice = articleError && (
+    <ErrorNotice message={articleError.message} onRetry={() => openArticle(articleError.id, article)} />
+  )
   const featured = items[0] || null
   const rest = items.slice(1)
 
   return (
     <div className="page-scroll">
       <div className="page-container news-editorial">
+        {!article && articleNotice}
         <ErrorNotice message={error} onRetry={() => loadNews()} />
         <div className="news-masthead">
           <div>
@@ -112,7 +136,7 @@ export function NewsPage() {
         ) : (
           <>
             {featured && (
-              <article className="card news-hero" onClick={() => openArticle(featured)}>
+              <article className="card news-hero" onClick={() => selectArticle(featured)}>
                 <div className="news-hero-img">
                   <MediaImage src={featured.imageUrl} alt={featured.title} />
                 </div>
@@ -133,7 +157,7 @@ export function NewsPage() {
 
             <div className="news-grid">
               {rest.map(item => (
-                <article key={item.id} className="card news-card" onClick={() => openArticle(item)}>
+                <article key={item.id} className="card news-card" onClick={() => selectArticle(item)}>
                   <div className="news-card-img">
                     <MediaImage src={item.imageUrl} alt={item.title} />
                     <span className="news-cat floating">{item.category}</span>
@@ -164,6 +188,7 @@ export function NewsPage() {
               </div>
               <button type="button" onClick={closeArticle} aria-label="Закрыть статью"><X size={18} /></button>
             </div>
+            {articleNotice}
             {article.imageUrl && <img src={article.imageUrl} alt={article.title} className="news-modal-cover" />}
             <h2>{article.title}</h2>
             <div className="news-meta mb-12">

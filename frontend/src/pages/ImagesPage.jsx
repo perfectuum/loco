@@ -38,6 +38,10 @@ export function ImagesPage() {
   const [error, setError] = useState('')
 
   const [activePin, setActivePin] = useState(null)
+  const [pinError, setPinError] = useState('')
+  const [pinRetry, setPinRetry] = useState(0)
+  const [loadedBoardId, setLoadedBoardId] = useState('')
+  const boardId = selectedBoard?.id || ''
   const [uploadModal, setUploadModal] = useState(false)
   const [pinForm, setPinForm] = useState({ title: '', description: '', category: 'Дизайн', imageUrl: '' })
 
@@ -59,11 +63,12 @@ export function ImagesPage() {
     if (!silent) setLoading(true)
     try {
       const [imgList, boardList] = await Promise.all([
-        imagesApi.list({ q: debouncedSearch, category, boardId: selectedBoard?.id || '' }),
+        imagesApi.list(boardId ? { boardId } : { q: debouncedSearch, category }),
         user ? imagesApi.boards() : Promise.resolve([]),
       ])
       if (reqId !== reqIdRef.current) return
       hasLoadedRef.current = true
+      setLoadedBoardId(boardId)
       setPins(imgList || [])
       setBoards(boardList || [])
     } catch (err) {
@@ -71,7 +76,7 @@ export function ImagesPage() {
     } finally {
       if (reqId === reqIdRef.current) setLoading(false)
     }
-  }, [debouncedSearch, category, selectedBoard?.id, user])
+  }, [debouncedSearch, category, boardId, user])
 
   useEffect(() => {
     loadImages({ silent: hasLoadedRef.current })
@@ -80,16 +85,18 @@ export function ImagesPage() {
   // Search and notifications may refer to a pin outside the first gallery page.
   useEffect(() => {
     setActivePin(null)
+    setPinError('')
     if (!openId) return
     let current = true
     imagesApi.get(openId)
       .then(pin => { if (current) setActivePin(pin) })
-      .catch(err => { if (current) setError(err.message || 'Не удалось открыть изображение.') })
+      .catch(err => { if (current) setPinError(err.message || 'Не удалось открыть изображение.') })
     return () => { current = false }
-  }, [openId])
+  }, [openId, pinRetry])
 
   function closePin() {
     setActivePin(null)
+    setError('')
     if (openId) {
       const next = new URLSearchParams(params)
       next.delete('open')
@@ -97,47 +104,69 @@ export function ImagesPage() {
     }
   }
 
+  function showPin(pin) {
+    if (!openId) return setActivePin(pin)
+    // A previous deep link may still be loading or waiting for a retry.
+    const next = new URLSearchParams(params)
+    next.set('open', pin.id)
+    setParams(next, { replace: true })
+    if (openId === pin.id) setPinRetry(n => n + 1)
+  }
+
+  function patchPin(id, update) {
+    const apply = p => p?.id === id ? update(p) : p
+    setPins(prev => prev.map(apply))
+    setActivePin(apply)
+  }
+
   async function toggleLike(pin) {
     if (!user) {
       navigate('/login')
       return
     }
-    const nextLiked = !pin.isLiked
-    const update = p => (p.id === pin.id ? { ...p, isLiked: nextLiked, likesCount: Math.max(0, p.likesCount + (nextLiked ? 1 : -1)) } : p)
-    setPins(prev => prev.map(update))
-    if (activePin?.id === pin.id) setActivePin(update)
+    setError('')
     try {
-      if (nextLiked) await imagesApi.like(pin.id)
-      else await imagesApi.unlike(pin.id)
-    } catch {
-      loadImages()
+      if (pin.isLiked) await imagesApi.unlike(pin.id)
+      else await imagesApi.like(pin.id)
+      patchPin(pin.id, p => ({
+        ...p, isLiked: !pin.isLiked, likesCount: Math.max(0, pin.likesCount + (pin.isLiked ? -1 : 1)),
+      }))
+    } catch (err) {
+      setError(err.message || 'Не удалось изменить отметку.')
     }
   }
 
   /** Updates board membership and synchronizes the saved-image indicators. */
-  async function toggleSaveBoard(pin, boardId) {
+  async function toggleSaveBoard(pin, targetId) {
     if (!user) {
       navigate('/login')
       return
     }
-    const already = (pin.savedBoards || []).includes(boardId)
+    const already = (pin.savedBoards || []).includes(targetId)
+    const listVersion = reqIdRef.current
     setError('')
     try {
-      if (already) {
-        await imagesApi.removeFromBoard(boardId, pin.id)
-      } else {
-        await imagesApi.saveToBoard(boardId, pin.id)
+      if (already) await imagesApi.removeFromBoard(targetId, pin.id)
+      else await imagesApi.saveToBoard(targetId, pin.id)
+
+      const update = p => {
+        const ids = new Set(p.savedBoards)
+        if (already) ids.delete(targetId)
+        else ids.add(targetId)
+        return { ...p, savedBoards: [...ids] }
       }
-      const nextBoards = already
-        ? (pin.savedBoards || []).filter(id => id !== boardId)
-        : [...(pin.savedBoards || []), boardId]
-      const updatedPin = { ...pin, savedBoards: nextBoards }
-      setActivePin(prev => (prev?.id === pin.id ? updatedPin : prev))
-      setPins(prev => prev.map(p => (p.id === pin.id ? updatedPin : p)))
-      const freshBoards = await imagesApi.boards()
-      setBoards(freshBoards || [])
+      patchPin(pin.id, update)
+      if (boardId === targetId && listVersion === reqIdRef.current) {
+        // Refresh the selected board only after the write succeeds, including
+        // changes made from the open preview. Never remove a tile on failure.
+        if (already) setPins(prev => prev.filter(p => p.id !== pin.id))
+        await loadImages({ silent: true })
+      } else {
+        const freshBoards = await imagesApi.boards()
+        setBoards(freshBoards || [])
+      }
     } catch (err) {
-      setError(err.message)
+      setError(err.message || 'Не удалось изменить подборку.')
     }
   }
 
@@ -204,7 +233,8 @@ export function ImagesPage() {
   return (
     <div className="page-scroll">
       <div className="page-container">
-        {!uploadModal && !boardModal && <ErrorNotice message={error} onRetry={() => loadImages()} />}
+        <ErrorNotice message={pinError} onRetry={() => setPinRetry(n => n + 1)} />
+        {!activePin && !uploadModal && !boardModal && <ErrorNotice message={error} onRetry={() => loadImages()} />}
         <div className="page-header-row">
           <div>
             <span className="eyebrow">ПОДБОРКИ И ДОСКИ</span>
@@ -298,7 +328,7 @@ export function ImagesPage() {
               </div>
             )}
 
-            {loading ? (
+            {loadedBoardId !== boardId && error ? null : loading || loadedBoardId !== boardId ? (
               <div className="masonry-grid">
                 {[280, 340, 240, 310, 260, 330].map((h, i) => <div key={i} className="card skeleton-box" style={{ height: h, marginBottom: 16 }} />)}
               </div>
@@ -311,7 +341,7 @@ export function ImagesPage() {
               <div className="masonry-grid">
                 {pins.map(pin => (
                   <article key={pin.id} className="masonry-item card">
-                    <div className="pin-media" onClick={() => setActivePin(pin)}>
+                    <div className="pin-media" onClick={() => showPin(pin)}>
                       <MediaImage src={pin.imageUrl} alt={pin.title} />
                       <div className="pin-overlay">
                         <span className="pin-cat">{pin.category}</span>
@@ -323,22 +353,19 @@ export function ImagesPage() {
                             <button
                               type="button"
                               className="pin-btn save"
-                              onClick={async () => {
-                                await toggleSaveBoard(pin, selectedBoard.id)
-                                setPins(prev => prev.filter(p => p.id !== pin.id))
-                              }}
+                              onClick={() => toggleSaveBoard(pin, selectedBoard.id)}
                             >
                               <Trash2 size={14} /> Убрать
                             </button>
                           ) : (
-                            <button type="button" className="pin-btn save" onClick={() => setActivePin(pin)}>
+                            <button type="button" className="pin-btn save" onClick={() => showPin(pin)}>
                               <Bookmark size={14} /> Сохранить
                             </button>
                           )}
                         </div>
                       </div>
                     </div>
-                    <div className="pin-footer" onClick={() => setActivePin(pin)}>
+                    <div className="pin-footer" onClick={() => showPin(pin)}>
                       <strong>{pin.title}</strong>
                       <div className="pin-author">
                         <Avatar avatarKey={pin.author.avatarKey} avatarUrl={pin.author.avatarUrl} name={pin.author.displayName} size="tiny" />
