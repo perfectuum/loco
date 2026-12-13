@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -58,10 +59,23 @@ func NewUUID() (string, error) {
 		b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]), nil
 }
 
+const maxPasswordBytes = 72 // Ограничение bcrypt относится к байтам, а не к числу символов.
+
+// ValidatePassword проверяет новый пароль без обрезки и преобразования символов.
+func ValidatePassword(password string) error {
+	if len(password) > maxPasswordBytes {
+		return errors.New("Сократите пароль до 72 байт в UTF-8.")
+	}
+	if utf8.RuneCountInString(password) < 6 {
+		return errors.New("Пароль должен содержать не менее 6 символов.")
+	}
+	return nil
+}
+
 // HashPassword вычисляет хеш bcrypt, не сохраняя пароль в открытом виде.
 func HashPassword(password string) (string, error) {
-	if len(password) < 6 || len(password) > 128 {
-		return "", errors.New("пароль должен содержать от 6 до 128 символов")
+	if err := ValidatePassword(password); err != nil {
+		return "", err
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -72,7 +86,7 @@ func HashPassword(password string) (string, error) {
 
 // VerifyPassword сверяет пароль с сохранённым хешем bcrypt.
 func VerifyPassword(hash, password string) bool {
-	if hash == "" || password == "" {
+	if hash == "" || password == "" || len(password) > maxPasswordBytes {
 		return false
 	}
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil

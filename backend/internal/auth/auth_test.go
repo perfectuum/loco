@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -63,5 +64,22 @@ func TestRegistrationValidators(t *testing.T) {
 	}
 	if _, err := ValidateBirthDate("2099-01-01"); err == nil {
 		t.Fatal("expected future birth date to fail")
+	}
+}
+
+func TestPasswordLimits(t *testing.T) {
+	for _, password := range []string{"пароль", strings.Repeat("a", 72), strings.Repeat("я", 36), strings.Repeat("🙂", 18)} {
+		hash, err := HashPassword(password)
+		if err != nil || !VerifyPassword(hash, password) {
+			t.Fatalf("valid password (%d bytes) failed verification: %v", len(password), err)
+		}
+		if VerifyPassword(hash, password+"a") {
+			t.Fatal("an extra byte must not be ignored")
+		}
+	}
+	for _, password := range []string{strings.Repeat("я", 5), strings.Repeat("🙂", 5), strings.Repeat("a", 73), strings.Repeat("я", 37)} {
+		if _, err := HashPassword(password); err == nil {
+			t.Fatalf("invalid password accepted (%d bytes)", len(password))
+		}
 	}
 }

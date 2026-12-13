@@ -8,8 +8,8 @@ export function validateLogin(values) {
   }
   if (!values.password) {
     errors.password = 'Введите пароль.'
-  } else if (values.password.length < 6) {
-    errors.password = 'Пароль должен содержать не менее 6 символов.'
+  } else if (passwordTooLong(values.password)) {
+    errors.password = passwordLimitMessage
   }
   return errors
 }
@@ -61,8 +61,10 @@ export function validateRegister(values, now = new Date()) {
   }
 
   const password = values.password || ''
-  if (password.length < 6 || password.length > 128) {
-    errors.password = 'Пароль должен содержать от 6 до 128 символов.'
+  if (passwordTooLong(password)) {
+    errors.password = passwordLimitMessage
+  } else if ([...password].length < 6) {
+    errors.password = 'Пароль должен содержать не менее 6 символов.'
   }
 
   if (!values.confirmPassword || values.confirmPassword !== password) {
@@ -70,6 +72,13 @@ export function validateRegister(values, now = new Date()) {
   }
 
   return errors
+}
+
+const passwordLimitMessage = 'Сократите пароль до 72 байт в UTF-8.'
+const utf8 = new TextEncoder()
+
+function passwordTooLong(password) {
+  return utf8.encode(password).byteLength > 72
 }
 
 export function formatDuration(seconds) {

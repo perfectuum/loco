@@ -186,7 +186,7 @@ export function LoginPage() {
                     name="password"
                     type={showPass ? 'text' : 'password'}
                     autoComplete="current-password"
-                    placeholder="Минимум 6 символов"
+                    placeholder="Введите пароль"
                     value={loginValues.password}
                     onChange={e => updateLogin('password', e.target.value)}
                   />
@@ -253,7 +253,7 @@ export function LoginPage() {
                 <label htmlFor="reg-password">Пароль</label>
                 <div className={`form-input ${errors.password ? 'input-error' : ''}`}>
                   <LockKeyhole size={17} />
-                  <input id="reg-password" type={showPass ? 'text' : 'password'} placeholder="От 6 символов" value={regValues.password} onChange={e => updateReg('password', e.target.value)} />
+                  <input id="reg-password" type={showPass ? 'text' : 'password'} placeholder="От 6 символов, до 72 байт" value={regValues.password} onChange={e => updateReg('password', e.target.value)} />
                 </div>
                 {errors.password && <span className="field-error">{errors.password}</span>}
               </div>

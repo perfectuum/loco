@@ -92,8 +92,8 @@ func (a *API) register(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fieldErrors["birthDate"] = err.Error()
 	}
-	if len(req.Password) < 6 || len(req.Password) > 128 {
-		fieldErrors["password"] = "Пароль должен содержать от 6 до 128 символов"
+	if err := auth.ValidatePassword(req.Password); err != nil {
+		fieldErrors["password"] = err.Error()
 	}
 	if req.ConfirmPassword == "" || req.Password != req.ConfirmPassword {
 		fieldErrors["confirmPassword"] = "Пароли не совпадают"

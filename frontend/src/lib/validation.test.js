@@ -34,3 +34,18 @@ test('validates login and formats media counters', () => {
   assert.equal(formatDuration(125), '2:05')
   assert.equal(formatViews(1540), '1.5K')
 })
+
+test('registration counts Unicode characters and applies the 72-byte UTF-8 limit without truncation', () => {
+  const register = password => validateRegister({ password, confirmPassword: password }).password
+  for (const password of ['пароль', 'я'.repeat(36), 'a'.repeat(72), '🙂'.repeat(18)]) {
+    assert.equal(register(password), undefined)
+    assert.equal(validateLogin({ login: 'test', password }).password, undefined)
+  }
+  for (const password of ['a'.repeat(73), 'я'.repeat(37), '🙂'.repeat(18) + 'a']) {
+    assert.match(register(password), /72 байт/)
+    assert.match(validateLogin({ login: 'test', password }).password, /72 байт/)
+  }
+  for (const password of ['a'.repeat(5), 'я'.repeat(5), '🙂'.repeat(5)]) {
+    assert.match(register(password), /6 символов/)
+  }
+})
