@@ -106,7 +106,7 @@ export function ImagesPage() {
 
   function showPin(pin) {
     if (!openId) return setActivePin(pin)
-    // Предыдущий запрос по ссылке может ещё выполняться или требовать повтора после ошибки.
+    // Если open не изменился, повторную загрузку запускает счётчик pinRetry.
     const next = new URLSearchParams(params)
     next.set('open', pin.id)
     setParams(next, { replace: true })

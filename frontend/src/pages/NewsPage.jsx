@@ -76,7 +76,7 @@ export function NewsPage() {
   }, [openId, openArticle])
 
   function selectArticle(item) {
-    // При выборе другой статьи ссылка на предыдущую больше не нужна, даже если запрос ещё идёт.
+    // После перезагрузки откроется статья из параметра open, поэтому ссылку меняем сразу.
     if (openId && openId !== item.id) {
       const next = new URLSearchParams(params)
       next.set('open', item.id)
