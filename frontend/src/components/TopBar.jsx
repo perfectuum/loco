@@ -48,9 +48,9 @@ export function TopBar() {
     if (!n.isRead) markNotificationRead(n.id).catch(() => {})
     setNotifOpen(false)
     if (n.entityType === 'user' && n.actor?.username) navigate(`/profile/${n.actor.username}`)
-    else if (n.entityType === 'post') navigate('/home')
+    else if (n.entityType === 'post') navigate(n.entityId ? `/home?open=${n.entityId}` : '/home')
     else if (n.entityType === 'video' && n.entityId) navigate(`/video/${n.entityId}`)
-    else if (n.entityType === 'image') navigate('/images')
+    else if (n.entityType === 'image') navigate(n.entityId ? `/images?open=${n.entityId}` : '/images')
   }
 
   return (

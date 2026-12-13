@@ -11,7 +11,7 @@ import {
   X,
   ArrowLeft,
 } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { imagesApi } from '../lib/api'
 import { Avatar } from '../components/Avatar'
@@ -24,6 +24,8 @@ const PIN_CATEGORIES = ['Все', 'Архитектура', 'Автомобил�
 export function ImagesPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const openId = params.get('open')
 
   const [tab, setTab] = useState('feed')
   const [category, setCategory] = useState('Все')
@@ -74,6 +76,26 @@ export function ImagesPage() {
   useEffect(() => {
     loadImages({ silent: hasLoadedRef.current })
   }, [loadImages])
+
+  // Search and notifications may refer to a pin outside the first gallery page.
+  useEffect(() => {
+    setActivePin(null)
+    if (!openId) return
+    let current = true
+    imagesApi.get(openId)
+      .then(pin => { if (current) setActivePin(pin) })
+      .catch(err => { if (current) setError(err.message || 'Не удалось открыть изображение.') })
+    return () => { current = false }
+  }, [openId])
+
+  function closePin() {
+    setActivePin(null)
+    if (openId) {
+      const next = new URLSearchParams(params)
+      next.delete('open')
+      setParams(next, { replace: true })
+    }
+  }
 
   async function toggleLike(pin) {
     if (!user) {
@@ -172,7 +194,7 @@ export function ImagesPage() {
     setError('')
     try {
       await imagesApi.remove(pinId)
-      setActivePin(null)
+      closePin()
       setPins(prev => prev.filter(p => p.id !== pinId))
     } catch (err) {
       setError(err.message)
@@ -333,7 +355,7 @@ export function ImagesPage() {
       </div>
 
       {activePin && (
-        <div className="modal-backdrop" onClick={() => setActivePin(null)}>
+        <div className="modal-backdrop" onClick={closePin}>
           <div className="modal-card modal-wide pin-modal" onClick={e => e.stopPropagation()}>
             <div className="pin-modal-img">
               <img src={activePin.imageUrl} alt={activePin.title} />
@@ -342,7 +364,7 @@ export function ImagesPage() {
               <ErrorNotice message={error} />
               <div className="modal-head">
                 <span className="pin-cat">{activePin.category}</span>
-                <button type="button" onClick={() => setActivePin(null)}><X size={18} /></button>
+                <button type="button" aria-label="Закрыть изображение" onClick={closePin}><X size={18} /></button>
               </div>
               <h2>{activePin.title}</h2>
               {activePin.description && <p className="muted-copy">{activePin.description}</p>}

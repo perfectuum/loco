@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, Heart, Image as ImageIcon, Link2, MessageSquare, Send, Trash2, Video as VideoIcon, X } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { postsApi } from '../lib/api'
 import { Avatar } from '../components/Avatar'
@@ -11,6 +11,8 @@ import { formatChatTime } from '../lib/formatChatTime'
 export function HomePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const openId = params.get('open')
 
   const [tab, setTab] = useState('all')
   const [posts, setPosts] = useState([])
@@ -42,13 +44,16 @@ export function HomePage() {
     else setLoadingMore(true)
     setError('')
     try {
-      const data = await postsApi.list({ tab, limit: 10, offset })
+      const data = openId
+        ? [await postsApi.get(openId)]
+        : await postsApi.list({ tab, limit: 10, offset })
       if (reqId !== reqIdRef.current) return
       const list = data || []
       setPosts(prev => (append ? [...prev, ...list] : list))
-      setHasMore(list.length === 10)
+      setHasMore(!openId && list.length === 10)
     } catch (err) {
       if (reqId !== reqIdRef.current) return
+      if (!append) setPosts([])
       setError(err.message || 'Не удалось загрузить ленту.')
     } finally {
       if (reqId === reqIdRef.current) {
@@ -56,7 +61,7 @@ export function HomePage() {
         setLoadingMore(false)
       }
     }
-  }, [tab])
+  }, [tab, openId])
 
   useEffect(() => {
     loadPosts(0, false)
@@ -64,7 +69,7 @@ export function HomePage() {
 
   useEffect(() => {
     const el = sentinelRef.current
-    if (!el || !hasMore || loading || loadingMore) return
+    if (openId || error || !el || !hasMore || loading || loadingMore) return
     const observer = new IntersectionObserver(entries => {
       if (entries[0]?.isIntersecting) {
         loadPosts(posts.length, true)
@@ -72,7 +77,7 @@ export function HomePage() {
     }, { rootMargin: '180px' })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasMore, loading, loadingMore, posts.length, loadPosts])
+  }, [openId, error, hasMore, loading, loadingMore, posts.length, loadPosts])
 
   /** Publishes the composed content and clears the form only after success. */
   async function publishPost(e) {
@@ -105,6 +110,7 @@ export function HomePage() {
     try {
       await postsApi.remove(postId)
       setPosts(prev => prev.filter(p => p.id !== postId))
+      if (openId === postId) navigate('/home', { replace: true })
     } catch (err) {
       setError(err.message)
     }
@@ -162,15 +168,17 @@ export function HomePage() {
         <div className="page-header-row">
           <div>
             <span className="eyebrow">СОЦИАЛЬНАЯ СЕТЬ</span>
-            <h1>Лента LOCO<span className="accent-point">.</span></h1>
+            <h1>{openId ? 'Публикация' : 'Лента LOCO'}<span className="accent-point">.</span></h1>
           </div>
-          <div className="pill-tabs" role="tablist" aria-label="Фильтр ленты">
+          {openId ? (
+            <Link to="/home" className="secondary-button">Ко всей ленте</Link>
+          ) : <div className="pill-tabs" role="tablist" aria-label="Фильтр ленты">
             <button type="button" role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}>Все</button>
             <button type="button" role="tab" aria-selected={tab === 'following'} onClick={() => setTab('following')}>Подписки</button>
-          </div>
+          </div>}
         </div>
 
-        <section className="card composer-card">
+        {!openId && <section className="card composer-card">
           {user ? (
             <form onSubmit={publishPost}>
               <div className="composer-top">
@@ -243,7 +251,7 @@ export function HomePage() {
               <Link to="/login" className="primary-button compact-btn">Войти</Link>
             </div>
           )}
-        </section>
+        </section>}
 
         {error && (
           <div className="error-banner" role="alert">
@@ -262,7 +270,7 @@ export function HomePage() {
               </div>
             ))}
           </div>
-        ) : posts.length === 0 ? (
+        ) : error && !posts.length ? null : posts.length === 0 ? (
           <div className="card empty-card">
             <strong>Здесь пока нет публикаций</strong>
             <p>{tab === 'following' ? 'Подпишитесь на авторов, чтобы видеть их посты здесь.' : 'Создайте первую публикацию выше!'}</p>

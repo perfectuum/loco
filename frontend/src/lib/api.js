@@ -152,6 +152,7 @@ export const usersApi = {
 }
 
 export const postsApi = {
+  get: id => apiRequest(`/api/posts/${encodeURIComponent(id)}`).then(r => r.data),
   list: ({ tab = 'all', authorId = '', limit = 15, offset = 0 } = {}) =>
     apiRequest(`/api/posts?tab=${encodeURIComponent(tab)}&authorId=${encodeURIComponent(authorId)}&limit=${limit}&offset=${offset}`).then(r => r.data),
   create: body => apiRequest('/api/posts', { method: 'POST', body: JSON.stringify(body) }).then(r => r.data),
@@ -204,7 +205,7 @@ export const videosApi = {
 export const imagesApi = {
   list: ({ q = '', category = '', boardId = '', limit = 30, offset = 0 } = {}) =>
     apiRequest(`/api/images?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&boardId=${encodeURIComponent(boardId)}&limit=${limit}&offset=${offset}`).then(r => r.data),
-  get: id => apiRequest(`/api/images/${id}`).then(r => r.data),
+  get: id => apiRequest(`/api/images/${encodeURIComponent(id)}`).then(r => r.data),
   create: body => apiRequest('/api/images', { method: 'POST', body: JSON.stringify(body) }).then(r => r.data),
   remove: id => apiRequest(`/api/images/${id}`, { method: 'DELETE' }),
   like: id => apiRequest(`/api/images/${id}/like`, { method: 'POST' }),

@@ -88,7 +88,7 @@ export function SearchPage() {
 
         {loading ? (
           <div className="card skeleton-box" style={{ height: 220 }} />
-        ) : !(params.get('q') || '').trim() ? (
+        ) : error ? null : !(params.get('q') || '').trim() ? (
           <div className="card empty-card">
             <Search size={30} />
             <strong>Введите слово для поиска</strong>
@@ -119,7 +119,7 @@ export function SearchPage() {
               <section className="card search-block">
                 <h3><FileText size={16} /> Посты ({results.posts.length})</h3>
                 {results.posts.map(p => (
-                  <Link key={p.id} to="/home" className="search-list-row search-post-row">
+                  <Link key={p.id} to={`/home?open=${p.id}`} className="search-list-row search-post-row">
                     <strong>{p.author.displayName}:</strong>
                     <span>{p.body || 'Медиапубликация'}</span>
                   </Link>
@@ -165,7 +165,7 @@ export function SearchPage() {
                 <h3><ImageIcon size={16} /> Изображения ({results.images.length})</h3>
                 <div className="search-images-row">
                   {results.images.map(img => (
-                    <Link key={img.id} to="/images" className="search-img-tile">
+                    <Link key={img.id} to={`/images?open=${img.id}`} className="search-img-tile">
                       <MediaImage src={img.imageUrl} alt={img.title} />
                       <span>{img.title}</span>
                     </Link>
